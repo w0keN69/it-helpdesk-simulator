@@ -72,3 +72,17 @@ test('no page scrolls sideways at any width', async ({ page, isMobile }) => {
   await page.goto('#/ticket/NET-02'); await page.getByRole('button', { name: 'Start guided' }).click()
   for (const width of [320, 390, 768, 1024, 1366, 1920]) { await page.setViewportSize({ width, height: 800 }); for (const n of ['Services', 'Event Viewer', 'Network settings', 'Task Manager']) { await openPage(page, "User's PC", n); await noOverflow(page, `${n} at ${width}`) } await zone(page, 'Case file'); if (width > 1200) expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `no empty space below the workspace at ${width}`).toBeLessThanOrEqual(0) }
 })
+
+test('going back after closing a ticket shows a fresh start, not the old attempt', async ({ page }) => {
+  await page.goto('#/tickets'); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await page.goto('#/ticket/NET-02'); await page.getByRole('button', { name: 'Start guided' }).click(); await solveGuestWifi(page); await expect(page).toHaveURL(/debrief/)
+  await page.getByRole('radio').first().check(); await page.getByRole('button', { name: 'Check answer' }).click(); await expect(page.locator('.big')).toBeVisible()
+  await page.goto('#/ticket/NET-02'); await expect(page.getByRole('button', { name: 'Start guided' })).toBeVisible(); await expect(page.getByRole('log')).toHaveCount(0)
+})
+
+test('two windows don\'t undo each other\'s work', async ({ page, context }) => {
+  await page.goto('#/ticket/NET-02'); await page.getByRole('button', { name: 'Start guided' }).click()
+  const other = await context.newPage(); await other.goto('#/interview'); await other.getByRole('button', { name: 'Compare with a model answer' }).click(); await other.getByRole('button', { name: 'Good', exact: true }).click(); await expect(other.getByText(/^1 of \d+ answered/)).toBeVisible()
+  await page.bringToFront(); await solveGuestWifi(page); await expect(page).toHaveURL(/debrief/); await page.getByRole('radio').first().check(); await page.getByRole('button', { name: 'Check answer' }).click(); await expect(page.locator('.big')).toBeVisible()
+  await page.goto('#/interview'); await expect(page.getByText(/^1 of \d+ answered/)).toBeVisible(); await page.reload(); await expect(page.getByText(/^1 of \d+ answered/)).toBeVisible()
+  await other.goto('#/skills'); await other.reload(); await expect(other.getByRole('meter', { name: 'Wi-Fi' })).not.toHaveAttribute('aria-valuenow', '0')
+})

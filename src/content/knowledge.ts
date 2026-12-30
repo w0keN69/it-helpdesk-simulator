@@ -187,6 +187,7 @@ export const ARTICLES: Article[] = [
     sections: [
       { h: 'New or lost phone', steps: ['Verify the user by call-back.', 'Remove the old method and revoke sessions, because the old phone may still be signed in.', 'Issue a Temporary Access Pass that is short and works once.', 'Let the user register the new phone, and test it.'], p: 'Don\'t switch MFA off, not even for a day.' },
       { h: 'Read the sign-in log', p: 'It shows the time, app, device, location and which policy blocked the attempt. "Device must be compliant" is a device problem, not a password problem.' },
+      { h: 'Work email on a private phone', p: 'An app protection policy covers the work data inside apps such as Outlook. The phone itself isn\'t enrolled. On Android, Company Portal has to be installed for this. Tell the owner what IT can\'t see (photos, messages, private apps) and what it can remove (only the work data) before you set anything up.' },
       { h: 'Prompts that the user didn\'t start', p: 'Someone has the password. Tell the user to deny, reset the password, revoke sessions and inform Security.' },
     ],
   },
@@ -194,6 +195,8 @@ export const ARTICLES: Article[] = [
     id: 'groups', title: 'Groups and permissions', topic: 'identity', skills: ['id-access', 'id-lifecycle'], summary: 'Give access through a group, with approval, and only as much as needed.', resources: ['gpo'],
     sections: [
       { h: 'Steps', steps: ['Ask what the user needs to do, for how long, and who owns the data.', 'Get the owner\'s approval in writing.', 'Pick the smallest group that covers it, such as read-only.', 'Add the user, and record the approval and end date.', 'Ask the user to sign out and in. Group membership is read at sign-in.'] },
+      { h: 'New starters', steps: ['Create the account from the joiner checklist: name, manager, department, start date.', 'Move it to the OU of the department. An OU that isn\'t synced keeps the account out of Microsoft 365.', 'Add the department groups. They bring drives, licences and apps.', 'Check that the laptop is registered with Autopilot and has a profile.', 'Test the cloud sign-in before the first day, and help with MFA on the day itself.'] },
+      { h: 'Works in Windows, unknown in Microsoft 365', p: 'Windows asks Active Directory, and Microsoft 365 asks Entra ID. Directory sync copies accounts from one to the other, by default every 30 minutes, and only from the OUs that are included. Check that the account exists on both sides, then its OU, then the last sync. Don\'t create the account a second time by hand.' },
       { h: 'Movers', p: 'When somebody changes department, removing the old access matters as much as adding the new.' },
       { h: 'Leavers', list: ['Disable the account at the agreed time. Don\'t delete it.', 'Revoke cloud sessions.', 'Keep the mailbox, for example as a shared mailbox, before you remove the licence.', 'Collect devices.'] },
     ],

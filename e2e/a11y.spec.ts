@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { noClipping, noOverflow, openPage, press, ROUTES, run, solveGuestWifi, tab, zone } from './helpers'
 
 const audit = async (page: Page, where: string) => {
+  // axe measures overlap where the page happens to be scrolled. From the top, the tab bar that sticks covers nothing.
+  await page.evaluate(() => window.scrollTo(0, 0))
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
   expect(r.violations.map((v) => `${where}: ${v.id} (${v.impact}) ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.failureSummary?.split('\n')[1] ?? ''}`).join(' | ')}`)).toEqual([])
 }

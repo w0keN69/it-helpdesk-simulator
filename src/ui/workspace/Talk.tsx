@@ -8,7 +8,7 @@ import { hash, shuffle } from '../../learning/shift'
 export function Talk({ sc, s, onStep }: { sc: Scenario; s: Session; onStep: (st: Step) => void }) {
   const u = employee(sc.user); const [text, setText] = useState('')
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => { const el = box.current; if (el) el.scrollTop = el.scrollHeight }, [s.chat.length])
+  useEffect(() => { const el = box.current; if (el) el.scrollTop = s.chat.length > 1 ? el.scrollHeight : 0 }, [s.chat.length])
   const send = () => { if (text.trim()) onStep({ k: 'askText', text: text.trim() }); setText('') }
   const messages = shuffle(Object.keys(SAY), hash(sc.id))
   const closed = s.outcome !== null
