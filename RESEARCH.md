@@ -7,7 +7,7 @@ What existing training platforms do well, what first and second line support wor
 - **Access date for every source:** 30 December 2026.
 - **Method:** web searches. Most vendor sites could not be opened directly from the build environment, so findings come from the text that search results returned for each page. Nothing was read behind a login or a paywall, and no platform was used hands-on.
 - **What that means:** statements about a product describe what its public pages, help centre or reviewers say. Where nothing was found, the table says so.
-- **Copyright:** design principles were adapted. No questions, labs, screens or code were copied. All 77 scenarios, the company and its employees are original and fictional.
+- **Copyright:** design principles were adapted. No questions, labs, screens or code were copied. All 81 scenarios, the company and its employees are original and fictional.
 
 ## Platforms compared
 
@@ -54,7 +54,7 @@ The simulator refers to objectives at domain level only. It is not an official c
 | Network+ N10-009 [30] | Concepts 23, Implementation 20, Operations 19, Security 14, Troubleshooting 24 | The first weight came from CompTIA. The other four were confirmed only by third parties |
 | AZ-900 [31] | Cloud concepts 25–30, Architecture and services 35–40, Management and governance 30–35 | Skills measured as of 20 July 2026 |
 | AZ-104 [32] | Identities and governance 20–25, Storage 15–20, Compute 20–25, Networking 15–20, Monitor and maintain 10–15 | Skills measured as of 17 April 2026 |
-| MD-102 [33] | Infrastructure 20–25, Manage devices 25–30, Protect devices 15–20, Applications 15–20, Automation and monitoring 10–15 | Skills measured as of 27 October 2026 |
+| MD-102 [33] | Infrastructure 20–25, Manage devices 25–30, Protect devices 15–20, Applications 15–20, Automation and monitoring 10–15 | Skills measured as of 27 October 2026. The guide is now titled "Managing and Securing Microsoft 365 Endpoints by using Intune" |
 | MS-900 [34] | Not used | Retired 31 March 2026. AB-900 is named as its successor in community answers only |
 
 Weights are percentages. Check the official page before you book, because these change.
@@ -66,6 +66,10 @@ Weights are percentages. Check the official page before you book, because these 
 | Practice testing and spaced practice rated as high-utility techniques in the review by Dunlosky and colleagues [35] | A recall question before each debrief, and a review queue with growing intervals |
 | Certainty-based marking: say how sure you are, and lose more for confident errors [36] | Each theory is marked as a guess, likely or certain. A right guess counts as lucky |
 | Feedback helps most when it explains the reason | Every wrong cause explains which fact contradicts it, without naming the answer |
+
+## Product facts in the tickets
+
+Error codes, commands and product behaviour were checked against vendor documentation, mainly Microsoft Learn and Microsoft Support. Each ticket links the page it relies on, and all links are in [`src/content/resources.ts`](src/content/resources.ts). Two separate accuracy reviews then looked for errors. What they found is in [docs/REVIEW.md](docs/REVIEW.md).
 
 ## Sources
 

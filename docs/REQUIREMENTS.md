@@ -22,9 +22,9 @@ Help one motivated beginner become ready for a Tier 1 IT support job, and then g
 |---|---|---|
 | Workplace | Dashboard and ticket queue | Service desk, Tickets |
 | | Employees, departments and devices | `src/content/company.ts` |
-| | Incident, service request and escalation tickets | 58 incidents, 12 requests, 7 security incidents. 8 must be escalated, 12 may be |
+| | Incident, service request and escalation tickets | 59 incidents, 15 requests, 7 security incidents. 8 must be escalated, 12 may be |
 | | Priority, SLA, status and history | Impact and urgency in the case file, targets in mock shifts, activity log per ticket |
-| | Knowledge base | 30 articles, searchable, also inside a ticket |
+| | Knowledge base | 31 articles, searchable, also inside a ticket |
 | | Windows desktop, command line, network and admin consoles | Eight tool areas in the workspace |
 | | A user who answers questions | Suggested questions in guided mode, own words in independent mode |
 | | Shift simulation | Mock shift |
@@ -35,10 +35,10 @@ Help one motivated beginner become ready for a Tier 1 IT support job, and then g
 | | Staged hints, verification, explanation, links, model note | Required fields of every scenario |
 | | Adaptive difficulty and weak-area targeting | `recommend` in `src/learning/progress.ts` |
 | | Spaced repetition and active recall | Check question before each debrief, Review page |
-| | Understanding or lucky guess | Evidence before the theory, stated confidence, check question |
+| | Understanding or lucky guess | Evidence seen before the fix, the cause on the closed ticket, stated confidence, check question |
 | | Separate scores | Diagnosis 35%, security 20%, efficiency, communication and documentation 15% each |
 | Modes | Guided, independent, timed shifts, interview, mistake review, daily target, skills, roadmap | One page each |
-| Library | At least 60 meaningful, original scenarios | 77, validated by automated tests |
+| Library | At least 60 meaningful, original scenarios | 81, validated by automated tests |
 | Quality | Desktop and phone, keyboard, screen reader, light and dark | Browser tests and axe audits |
 | | Progress survives, export and restore | localStorage and Settings |
 | | Free to run | Static files, no external requests |

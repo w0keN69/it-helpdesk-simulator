@@ -103,6 +103,7 @@ Every step leaves tags. `*` matches any text.
 - Every alternative route works and scores at least 80 in total.
 - A right guess without evidence counts as lucky, and stays below 80.
 - The first hint and the feedback on wrong causes don't contain the answer.
+- The right answer to the check question isn't noticeably longer than the others.
 - Skills, exam areas, links and employees exist. Every button has an action.
 - The ticket can be worked and closed through the real interface.
 
@@ -111,5 +112,4 @@ Every step leaves tags. `*` matches any text.
 - Check each fact against an official source.
 - Would a careful technician do something that costs points here? Add it to `good`.
 - Can a beginner tell from the subject what the cause is? Rewrite it.
-- Is the correct check answer always the longest one? Shorten it.
 - Is every person treated with respect, and is every name invented?

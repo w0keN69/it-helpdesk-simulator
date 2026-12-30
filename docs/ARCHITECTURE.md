@@ -5,12 +5,12 @@ A static single-page app. React and TypeScript, built with Vite. No backend.
 ```
 src/
   engine/      The simulation. Pure functions, no React, no browser APIs
-  scenarios/   77 tickets as plain data, found automatically
+  scenarios/   81 tickets as plain data, found automatically
   content/     Company, skills, articles, interview questions, roadmap, links
   learning/    Mastery, spaced repetition, recommendations, mock shifts
   state/       Store, saving, routing
   ui/          Components and pages
-tests/         Engine, scenarios, learning logic, and every ticket through the interface
+tests/         Engine, rules, scenarios, learning logic, storage, and every ticket through the interface
 e2e/           Browser flows and accessibility audits
 ```
 
@@ -36,14 +36,24 @@ The network model (`network.ts`) checks the adapter, address, mask, gateway, VLA
 | Communication | 15% | Acknowledge (20), useful questions (30), plain explanation (20), confirmation (30) |
 | Documentation | 15% | Priority (20), and four note fields (20 each) for a full sentence with the key fact |
 
-**Understanding** is separate from the score. It is *solid* when the learner saw at least half of the evidence before naming the cause, did not call it a guess, and answered the check question. A right answer without that is *lucky*, and hardly raises mastery.
+**Understanding** is separate from the score. Only facts found before the fix count as evidence.
+
+| Result | When |
+|---|---|
+| Solid | At least half of the evidence seen, right cause, not called a guess, and the check question answered correctly |
+| Partial | The evidence was there, but the learner guessed, needed all three hints, had two wrong theories or missed the check question. Also a right answer to the check question after a cause that was named too early |
+| Lucky | Right cause, too little evidence, wrong answer to the check question |
+| Missed | The cause on the closed ticket is wrong |
+
+Lucky and missed tickets hardly raise mastery and don't count on the roadmap.
 
 ## Learner model
 
 - **Mastery** per skill, from 0 to 1. Each ticket pulls it toward the result. Easy tickets cannot raise it to the top, and it fades after a week without practice.
+- **Repeats:** the same ticket again within 12 hours shows memory, not skill. It can't raise mastery or count on the roadmap. A review card moves on only when it is due, or when the answer was wrong.
 - **Review cards** follow an SM-2 style schedule: a wrong answer returns after 10 minutes, right answers after 1, 4, then about 9 days, and so on.
 - **Recommendations** prefer weak skills at a difficulty just above the current level, and bring back tickets that were guessed or went badly.
-- **Mock shift score** is quality 50%, time targets 25%, order of work 25%. The office clock runs 10 times faster than real time.
+- **Mock shift score** is quality 50%, time targets 25%, order of work 25%. Without a time limit, it is quality two thirds and order one third. Quality expects about 60% of the tickets to be closed. The response time ends with the first message to the user, not with a click on "Take ticket". A shift that is ended early doesn't count on the roadmap. The office clock runs 10 times faster than real time, or 5 times at half speed.
 
 ## Data and storage
 
@@ -52,12 +62,12 @@ The network model (`network.ts`) checks the adapter, address, mask, gateway, VLA
 | `helpdesk-sim.progress` | Attempts, mastery, review cards, shifts, interview ratings, settings. Version field `v: 1` |
 | `helpdesk-sim.work` | Open tickets with their drafts, and the current shift |
 
-Loaded and imported data is checked field by field, and anything unknown is dropped (`sanitise`, `readWork`). If storage is full or blocked, the app keeps working and tells the learner that progress is not being saved.
+Loaded and imported data is checked field by field, and anything unknown is dropped (`sanitise`, `readWork`). Each open ticket carries a fingerprint of its scenario and of the healthy company. After an update that changes either, that one ticket starts again and the rest stays. Two open windows take over each other's saved progress, so neither overwrites the other. If storage is full or blocked, the app keeps working and tells the learner that progress is not being saved.
 
 ## Security
 
 - Learner input is only parsed and compared as text. There is no `eval`, no `dangerouslySetInnerHTML` and no network request with learner data.
-- A Content Security Policy allows scripts, styles, fonts and images from the app's own origin only.
+- A Content Security Policy allows scripts, styles, fonts and images from the app's own origin only. Inline styles are allowed, because React sets the width of meters that way. Inline scripts are not.
 - Fonts are bundled, so no third party sees the visitor.
 
 ## Decisions

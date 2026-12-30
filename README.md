@@ -8,14 +8,14 @@ You work for Kopjeview Logistics, a fictional freight company. Users call with a
 
 | | |
 |---|---|
-| **77 tickets** | Windows 12, networking 15, Microsoft 365 10, Active Directory and Entra ID 11, Azure 10, security 9, hardware 10 |
+| **81 tickets** | Windows 14, networking 15, Microsoft 365 10, Active Directory and Entra ID 13, Azure 10, security 9, hardware 10 |
 | **Simulated systems** | Windows settings and tools, a command prompt, network, Active Directory, Microsoft 365, Azure and security consoles, a hardware bench |
 | **Guided mode** | A coach follows the seven troubleshooting steps and responds to your theories |
 | **Independent mode** | No coach. Ask questions in your own words, and see the reasoning in the debrief |
-| **Mock shifts** | 15, 30 or 45 minutes. Tickets arrive while you work, and you decide what comes first |
+| **Mock shifts** | 15, 30 or 45 minutes, at normal or half speed, or without a time limit. Tickets arrive while you work, and you decide what comes first |
 | **Five scores** | Diagnosis, efficiency, communication, security and documentation. A lucky guess is not counted as knowledge |
 | **Review** | Questions return with growing intervals, just before you would forget them |
-| **Interview practice** | 93 questions with model answers |
+| **Interview practice** | 97 questions with model answers |
 | **Roadmap** | Five stages, measured from your results: Foundations, Tier 1 core, Tier 1 job ready, Tier 2, Azure support |
 
 No account, no server, no tracking and no paid AI. Progress stays in your browser, and you can export it to a file.
