@@ -9,14 +9,14 @@ import { hash, shuffle } from '../../learning/shift'
 import { recommend } from '../../learning/progress'
 import { articleFor } from '../../content/knowledge'
 import { OBJECTIVES } from '../../content/resources'
-import { Meter, PageTitle, Resources, Toned, UNDERSTANDING } from '../bits'
+import { Meter, PageTitle, Resources, Toned, UNDERSTANDING, useFocusOn } from '../bits'
 
 export function RecallQuestion({ sc, seed, chosen, onAnswer }: { sc: Scenario; seed: number; chosen: number | null; onAnswer: (original: number) => void }) {
   const [pick, setPick] = useState<number | null>(null)
   const options = useMemo(() => shuffle(sc.recall.options.map((o, i) => ({ o, i })), hash(sc.id) ^ seed), [sc, seed])
-  const done = chosen !== null
+  const done = chosen !== null; const result = useFocusOn<HTMLParagraphElement>(done); const [hint, setHint] = useState(false)
   return (
-    <form className="recall" onSubmit={(e) => { e.preventDefault(); if (pick !== null) onAnswer(pick) }}>
+    <form className="recall" onSubmit={(e) => { e.preventDefault(); if (pick !== null) onAnswer(pick); else setHint(true) }}>
       <fieldset disabled={done}><legend>{sc.recall.q}</legend>
         {options.map(({ o, i }) => (
           <label key={i} className={done ? (i === sc.recall.answer ? 'right' : i === chosen ? 'wrong' : '') : ''}>
@@ -24,8 +24,8 @@ export function RecallQuestion({ sc, seed, chosen, onAnswer }: { sc: Scenario; s
           </label>
         ))}
       </fieldset>
-      {!done && <button className="btn primary" type="submit" disabled={pick === null}>Check answer</button>}
-      {done && <p role="status"><Toned tone={chosen === sc.recall.answer ? 'ok' : 'bad'}>{chosen === sc.recall.answer ? 'Correct. ' : 'Not quite. '}{sc.recall.why}</Toned></p>}
+      {!done && <>{hint && pick === null && <p className="error" role="alert">Choose an answer first.</p>}<button className="btn primary" type="submit">Check answer</button></>}
+      {done && <p ref={result} tabIndex={-1}><Toned tone={chosen === sc.recall.answer ? 'ok' : 'bad'}>{chosen === sc.recall.answer ? 'Correct. ' : 'Not quite. '}{sc.recall.why}</Toned></p>}
     </form>
   )
 }

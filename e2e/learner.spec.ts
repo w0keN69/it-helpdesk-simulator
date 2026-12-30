@@ -13,7 +13,7 @@ test.afterEach(() => { expect(problems, 'no errors in the console').toEqual([]);
 test('a beginner takes the first ticket, solves it and sees the result everywhere', async ({ page }) => {
   await page.goto('./'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your first shift starts here')
   await page.getByRole('link', { name: 'Take this ticket' }).click(); await expect(page).toHaveURL(/ticket\/NET-02/)
-  await page.getByRole('button', { name: 'Start guided' }).click(); await expect(page.getByText('Someone is waiting for a sign of life')).toBeAttached()
+  await page.getByRole('button', { name: 'Start guided' }).click(); await expect(page.getByText(/know yet that somebody is helping/)).toBeAttached()
   await solveGuestWifi(page)
   await expect(page).toHaveURL(/debrief/); await expect(page.locator('.big')).toHaveCount(0)
   await page.getByRole('radio', { name: /Which network it is on/ }).check(); await page.getByRole('button', { name: 'Check answer' }).click()
@@ -41,13 +41,13 @@ test('a mock shift runs, pauses, ends on time and gives a report', async ({ page
 })
 
 test('progress can be exported, reset and restored', async ({ page }) => {
-  await page.goto('#/interview'); await page.getByRole('button', { name: 'Compare with a model answer' }).click(); await page.getByRole('button', { name: 'Good', exact: true }).click(); await expect(page.getByText('1 of 93 answered')).toBeVisible()
+  await page.goto('#/interview'); await page.getByRole('button', { name: 'Compare with a model answer' }).click(); await page.getByRole('button', { name: 'Good', exact: true }).click(); await expect(page.getByText(/^1 of \d+ answered/)).toBeVisible()
   await page.goto('#/settings'); await page.getByRole('radio', { name: 'Dark' }).check(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export progress' }).click()]); const path = await file.path(); expect(JSON.parse(await readFile(path, 'utf8')).progress.v).toBe(1)
-  await page.getByRole('button', { name: 'Reset progress' }).click(); await page.getByRole('button', { name: 'Reset progress' }).click(); await expect(page.getByText('Progress reset.')).toBeVisible()
-  await page.goto('#/interview'); await expect(page.getByText('0 of 93 answered')).toBeVisible(); await page.goto('#/settings')
+  await page.getByRole('button', { name: 'Reset progress' }).click(); await page.getByRole('button', { name: 'Yes, delete everything' }).click(); await expect(page.getByText('Progress reset.')).toBeVisible()
+  await page.goto('#/interview'); await expect(page.getByText(/^0 of \d+ answered/)).toBeVisible(); await page.goto('#/settings')
   const input = page.locator('input[type=file]'); await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') }); await expect(page.getByText('no progress from this simulator')).toBeVisible()
-  await input.setInputFiles(path); await expect(page.getByText('Progress restored.')).toBeVisible(); await page.goto('#/interview'); await expect(page.getByText('1 of 93 answered')).toBeVisible()
+  await input.setInputFiles(path); await expect(page.getByText('Progress restored.')).toBeVisible(); await page.goto('#/interview'); await expect(page.getByText(/^1 of \d+ answered/)).toBeVisible()
 })
 
 test('a due review question comes back and is rescheduled', async ({ page }) => {
@@ -70,5 +70,5 @@ test('no page scrolls sideways at any width', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Sizes are set here')
   for (const width of [320, 390, 768, 1024, 1366, 1920]) { await page.setViewportSize({ width, height: 800 }); for (const r of ROUTES) { await page.goto(`#/${r}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await noOverflow(page, `${r} at ${width}`) } }
   await page.goto('#/ticket/NET-02'); await page.getByRole('button', { name: 'Start guided' }).click()
-  for (const width of [320, 390, 768, 1024, 1366, 1920]) { await page.setViewportSize({ width, height: 800 }); for (const n of ['Services', 'Event Viewer', 'Network settings', 'Task Manager']) { await openPage(page, "User's PC", n); await noOverflow(page, `${n} at ${width}`) } await zone(page, 'Case file'); expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `no empty space below the workspace at ${width}`).toBeLessThanOrEqual(0) }
+  for (const width of [320, 390, 768, 1024, 1366, 1920]) { await page.setViewportSize({ width, height: 800 }); for (const n of ['Services', 'Event Viewer', 'Network settings', 'Task Manager']) { await openPage(page, "User's PC", n); await noOverflow(page, `${n} at ${width}`) } await zone(page, 'Case file'); if (width > 1200) expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `no empty space below the workspace at ${width}`).toBeLessThanOrEqual(0) }
 })

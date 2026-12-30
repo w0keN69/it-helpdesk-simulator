@@ -23,6 +23,8 @@ export interface Session {
   obs: Obs[]
   chat: Msg[]
   term: { cmd: string; out: string }[]
+  /** Counts commands, tests and actions, so the interface can announce a repeated result. */
+  runs: number
   log: LogEntry[]
   /** Result of the most recent console action, shown next to the console. */
   last: { text: string; ok: boolean } | null
@@ -76,7 +78,7 @@ export function startSession(sc: Scenario, mode: Mode): Session {
   world.apps = structuredClone(sc.apps ?? {})
   patch(world, sc.world)
   const s: Session = {
-    v: 1, scenarioId: sc.id, mode, world, obs: [], term: [], last: null, theories: [], hints: 0, priority: null, changes: [], violations: [], bounced: 0, reacted: [], isFixed: false, outcome: null, seconds: 0,
+    v: 1, scenarioId: sc.id, mode, world, obs: [], term: [], runs: 0, last: null, theories: [], hints: 0, priority: null, changes: [], violations: [], bounced: 0, reacted: [], isFixed: false, outcome: null, seconds: 0,
     chat: [{ from: 'user', text: sc.body }], log: [{ kind: 'system', text: `Ticket opened by ${employee(sc.user).name} via ${sc.channel.toLowerCase()}.` }],
   }
   return s
@@ -112,6 +114,7 @@ export function step(sc: Scenario, prev: Session, st: Step): Session {
   if (prev.outcome && st.k !== 'tick') return prev
   if (st.k === 'tick') return { ...prev, seconds: prev.seconds + st.s }
   const s: Session = structuredClone(prev)
+  if (st.k === 'cmd' || st.k === 'act' || st.k === 'app') s.runs = (s.runs ?? 0) + 1
   const w = s.world
   const tags: string[] = []
   let impact: Impact = 0

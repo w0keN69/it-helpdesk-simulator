@@ -11,7 +11,7 @@ export function Terminal({ s, onRun }: { s: Session; onRun: (line: string) => vo
   useEffect(() => { const el = end.current; if (el) el.scrollTop = el.scrollHeight }, [s.term.length])
   const run = () => { if (line.trim()) onRun(line); setLine(''); setAt(-1) }
   const recall = (n: number) => { const next = Math.max(-1, Math.min(history.length - 1, n)); setAt(next); setLine(next < 0 ? '' : history[next]) }
-  const last = s.term.at(-1)
+  const last = s.term.at(-1); const runs = s.runs
   return (
     <div className="terminal">
       <p className="hint">Simulated command prompt on {s.world.pc.host}. Nothing runs on your own computer. Type <kbd>help</kbd> for the list of commands.</p>
@@ -20,7 +20,8 @@ export function Terminal({ s, onRun }: { s: Session; onRun: (line: string) => vo
         {s.term.map((t, i) => <div key={i}><div className="cmd">C:\Users\{s.world.pc.user}&gt;{t.cmd}</div><pre>{t.out}</pre></div>)}
         {!s.term.length && <pre>Microsoft Windows [simulated]{'\n'}Ready.</pre>}
       </div>
-      <div className="sr" role="status">{last ? `Output of ${last.cmd}: ${last.out.slice(0, 600)}` : ''}</div>
+      {/* A new key per run, so that repeating a command is announced even when its output is the same. */}
+      <div className="sr" role="status">{last && <p key={runs}>{`Output of ${last.cmd}: ${last.out}`}</p>}</div>
       {s.last && s.term.length > 0 && <p className={`result ${s.last.ok ? 'ok' : 'bad'}`} role="status">{s.last.text}</p>}
       <form onSubmit={(e) => { e.preventDefault(); run() }}>
         <label htmlFor="cmdline">Command</label>

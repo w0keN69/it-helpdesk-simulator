@@ -55,7 +55,7 @@ function Page({ route }: { route: string[] }) {
 
 export function App() {
   const route = useRoute(); const { progress, work, now, saveFailed } = useApp()
-  const [open, setOpen] = useState(false); const main = useRef<HTMLElement>(null); const menu = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false); const main = useRef<HTMLElement>(null); const menu = useRef<HTMLButtonElement>(null); const header = useRef<HTMLElement>(null)
   const theme = progress.settings.theme
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
@@ -66,15 +66,20 @@ export function App() {
   const path = route.join('/')
   const focus = (route[0] === 'ticket' || route[0] === 'shift') && Boolean(route[1]) && route[2] !== 'debrief'
   const section = route[0] === 'ticket' ? 'tickets' : route[0] ?? ''
-  useEffect(() => { const n = NAV.find((x) => x.path === section)?.label; document.title = `${focus ? `Ticket ${route[1]}` : n ?? 'Page not found'} | IT Helpdesk Simulator` }, [section, focus, route])
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (!header.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
   const due = dueCards(progress, now).length
   const shiftOn = work.shift && !work.shift.ended
   return (
     <div className={focus ? 'shell focus' : 'shell'}>
       <button className="skip" onClick={() => main.current?.focus()}>Skip to content</button>
-      {/* Escape closes the menu from any of its links. */}
+      {/* Escape closes the menu from any of its links, and so does moving on, because the open menu would cover the page. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-      <header className="rail" onKeyDown={(e) => { if (e.key === 'Escape' && open) { setOpen(false); menu.current?.focus() } }}>
+      <header ref={header} className="rail" onBlur={(e) => { if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }} onKeyDown={(e) => { if (e.key === 'Escape' && open) { setOpen(false); menu.current?.focus() } }}>
         <a className="brand" href="#/" onClick={() => setOpen(false)}>
           <svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><path d="M2 17h28l-7.5-9.5-3.5 3L12.5 1z" fill="var(--amber)" /><path d="M2 21.5h28" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" /></svg>
           <span><b>Helpdesk Simulator</b><small>Kopjeview Logistics</small></span>

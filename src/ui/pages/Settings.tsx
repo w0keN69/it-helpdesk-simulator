@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { exportJson, importJson, resetAll, setSettings, useApp } from '../../state/store'
-import { PageTitle, Toned } from '../bits'
+import { Confirm, PageTitle, Toned } from '../bits'
 
 export function Settings() {
-  const { progress: p } = useApp(); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null); const [sure, setSure] = useState(false)
+  const { progress: p } = useApp(); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null); const [target, setTarget] = useState(String(p.settings.dailyTarget)); const valid = /^([1-9]|10)$/.test(target.trim())
   const download = () => {
     const url = URL.createObjectURL(new Blob([exportJson()], { type: 'application/json' })); const a = document.createElement('a')
     a.href = url; a.download = `helpdesk-progress-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -18,7 +18,9 @@ export function Settings() {
     <div className="stack">
       <PageTitle>Settings</PageTitle>
       <section className="panel"><h2>Practice</h2>
-        <label className="field">Daily target<span className="hint">Tickets to close each day</span><input type="number" min={1} max={10} value={p.settings.dailyTarget} onChange={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 10) setSettings({ dailyTarget: n }) }} /></label>
+        <div className="field"><label htmlFor="target">Daily target</label><span className="hint" id="target-hint">Tickets to close each day, from 1 to 10</span>
+          <input id="target" inputMode="numeric" value={target} aria-invalid={!valid} aria-describedby={valid ? 'target-hint' : 'target-hint target-error'} onChange={(e) => { setTarget(e.target.value); if (/^([1-9]|10)$/.test(e.target.value.trim())) setSettings({ dailyTarget: Number(e.target.value) }) }} />
+          <p className="error" id="target-error" role="status">{!valid && 'Enter a whole number from 1 to 10.'}</p></div>
         <fieldset><legend>Appearance</legend><div className="seg">{([['system', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']] as const).map(([v, l]) => <label key={v}><input type="radio" name="theme" checked={p.settings.theme === v} onChange={() => setSettings({ theme: v })} /><span>{l}</span></label>)}</div></fieldset>
       </section>
       <section className="panel"><h2>Your data</h2>
@@ -27,7 +29,7 @@ export function Settings() {
         <div className="row"><button className="btn primary" onClick={download}>Export progress</button><label className="btn file">Restore from a file<input type="file" accept="application/json,.json" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = '' }} /></label></div>
         <p className="muted">Restoring replaces the progress that is on this device.</p>
         <p role="status">{msg && <Toned tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Toned>}</p>
-        {!sure ? <button className="btn danger" onClick={() => setSure(true)}>Reset progress</button> : <div className="act-form"><p>This deletes all results, reviews and open tickets on this device. It can't be undone.</p><div className="row"><button className="btn danger" onClick={() => { resetAll(); setSure(false); setMsg({ ok: true, text: 'Progress reset.' }) }}>Reset progress</button><button className="btn" onClick={() => setSure(false)}>Cancel</button></div></div>}
+        <Confirm className="btn danger" label="Reset progress" question="Delete all results, reviews and open tickets on this device? This can't be undone." action="Yes, delete everything" onYes={() => { resetAll(); setMsg({ ok: true, text: 'Progress reset.' }) }} />
       </section>
       <section className="panel"><h2>About</h2><p>Kopjeview Logistics, its people, addresses and systems are invented. Commands and consoles are simulated in your browser and never touch a real computer or account. Product names belong to their owners, who don't sponsor or endorse this project.</p></section>
     </div>

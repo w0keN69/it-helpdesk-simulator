@@ -7,7 +7,14 @@ import { priorityFor, SLA } from '../engine/sla'
 export type ShiftLength = 15 | 30 | 45
 export type ShiftLevel = 'tier1' | 'mixed'
 export interface ShiftTicket { id: string; arrives: number; taken?: number; closed?: number; score?: number; escalated?: boolean }
-export interface Shift { v: 1; seed: number; length: ShiftLength; level: ShiftLevel; elapsed: number; tickets: ShiftTicket[]; ended: boolean }
+/** How fast the office clock runs. `open` has no closing time and no time targets, for people who need as long as they need. */
+export type Pace = 'normal' | 'relaxed' | 'open'
+export const RATE: Record<Pace, number> = { normal: 1, relaxed: 0.5, open: 1 }
+/** `elapsed` counts shift seconds, `extra` is time the learner added. A saved shift from an older version has no pace. */
+export interface Shift { v: 1; seed: number; length: ShiftLength; level: ShiftLevel; elapsed: number; tickets: ShiftTicket[]; ended: boolean; pace?: Pace; extra?: number }
+export const paceOf = (s: Shift): Pace => (s.pace && s.pace in RATE ? s.pace : 'normal')
+/** Real seconds until the shift ends, or null if it has no time limit. */
+export const secondsLeft = (s: Shift): number | null => (paceOf(s) === 'open' ? null : Math.max(0, (s.length * 60 + (s.extra ?? 0) - s.elapsed) / RATE[paceOf(s)]))
 
 /** One real second is ten simulated seconds, so one simulated minute lasts six real seconds. */
 export const SPEED = 10
@@ -28,7 +35,7 @@ export const hash = (s: string): number => { let h = 2166136261; for (const c of
 export const prio = (sc: Scenario): Priority => priorityFor(sc.impact, sc.urgency)
 
 /** Picks a workload with a spread of priorities and no two tickets from the same user. `recent` ids are used only if nothing else fits. */
-export function createShift(all: Scenario[], length: ShiftLength, level: ShiftLevel, seed: number, recent: string[] = []): Shift {
+export function createShift(all: Scenario[], length: ShiftLength, level: ShiftLevel, seed: number, recent: string[] = [], pace: Pace = 'normal'): Shift {
   const n = TICKETS[length]
   const pool = shuffle(all.filter((s) => (level === 'tier1' ? s.tier === 1 && s.difficulty <= 3 : s.difficulty <= 4)), seed)
   pool.sort((a, b) => Number(recent.includes(a.id)) - Number(recent.includes(b.id)))
@@ -46,11 +53,11 @@ export function createShift(all: Scenario[], length: ShiftLength, level: ShiftLe
   const order = [rest[0], top, ...rest.slice(1)].filter(Boolean)
   const span = length * 60 * 0.55
   const tickets = order.map((s, i) => ({ id: s.id, arrives: i === 0 ? 0 : i === 1 ? 20 : Math.round((span * (i - 1)) / Math.max(1, order.length - 2)) }))
-  return { v: 1, seed, length, level, elapsed: 0, tickets, ended: false }
+  return { v: 1, seed, length, level, elapsed: 0, tickets, ended: false, pace, extra: 0 }
 }
 
 export const arrived = (s: Shift): ShiftTicket[] => s.tickets.filter((t) => t.arrives <= s.elapsed)
-export const isOver = (s: Shift): boolean => s.ended || s.elapsed >= s.length * 60 || s.tickets.every((t) => t.closed !== undefined)
+export const isOver = (s: Shift): boolean => s.ended || secondsLeft(s) === 0 || s.tickets.every((t) => t.closed !== undefined)
 export const simClock = (elapsed: number): string => { const m = 8 * 60 + Math.floor((elapsed * SPEED) / 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
 
 /** Real seconds from arrival within which the ticket must be picked up and closed. */
@@ -86,6 +93,7 @@ export function scoreShift(s: Shift, byId: (id: string) => Scenario | undefined)
   }
   const triage = choices ? Math.round((good / choices) * 100) : taken.length ? 100 : 0
   const quality = done.length ? Math.round(done.reduce((n, t) => n + (t.score ?? 0), 0) / done.length) : 0
-  const score = Math.round(quality * 0.5 + sla * 0.25 + triage * 0.25)
+  // Without a time limit, only the quality of the work and its order count.
+  const score = Math.round(paceOf(s) === 'open' ? (quality * 2 + triage) / 3 : quality * 0.5 + sla * 0.25 + triage * 0.25)
   return { closed: done.length, total: seenT.length, quality, sla, slaMet, triage, score: done.length ? score : Math.round(score * 0.5), results, inversions }
 }

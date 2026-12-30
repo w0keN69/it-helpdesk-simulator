@@ -1,17 +1,42 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import type { Priority, Tone } from '../engine/types'
 import { SLA } from '../engine/sla'
 import { RESOURCES } from '../content/resources'
 
-/** Page heading. Takes focus on navigation so screen reader and keyboard users land in the new page. */
 // Moving focus to the heading announces a page change. On the first load it stays at the top, so Tab reaches "Skip to content" first.
-let navigated = false
-window.addEventListener('hashchange', () => { navigated = true }, { once: true })
+let loaded = false
+export function focusHeading(el: HTMLElement | null): void {
+  if (loaded) el?.focus({ preventScroll: true })
+  loaded = true
+}
 
+/** Page heading. Names the browser tab, and takes focus on navigation so screen reader and keyboard users land in the new page. */
 export function PageTitle({ children, lead, aside }: { children: ReactNode; lead?: ReactNode; aside?: ReactNode }) {
   const ref = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { if (navigated) ref.current?.focus({ preventScroll: true }); window.scrollTo(0, 0) }, [])
+  useEffect(() => { document.title = `${ref.current?.textContent} | IT Helpdesk Simulator`; focusHeading(ref.current); window.scrollTo(0, 0) }, [])
   return <header className="page-title"><div><h1 ref={ref} tabIndex={-1}>{children}</h1>{lead && <p>{lead}</p>}</div>{aside}</header>
+}
+
+/** Moves focus to the returned element when `when` changes, because the control that had focus is gone. */
+export function useFocusOn<T extends HTMLElement>(when: unknown) {
+  const ref = useRef<T>(null); const before = useRef(when)
+  useEffect(() => { if (before.current !== when) { before.current = when; ref.current?.focus() } }, [when])
+  return ref
+}
+
+/** Holding Enter must not press the next button that takes focus. */
+export const noRepeat = (e: KeyboardEvent) => { if (e.repeat && e.key === 'Enter') e.preventDefault() }
+
+/** A button that asks first. The safe answer has focus, and the browser returns focus to the button afterwards. */
+export function Confirm({ label, question, action, onYes, className = 'btn' }: { label: ReactNode; question: string; action: string; onYes: () => void; className?: string }) {
+  const box = useRef<HTMLDialogElement>(null); const id = useId()
+  return <>
+    <button type="button" className={className} onKeyDown={noRepeat} onClick={() => box.current?.showModal()}>{label}</button>
+    <dialog ref={box} className="confirm" aria-labelledby={id} onKeyDown={noRepeat}>
+      <p id={id}>{question}</p>
+      <div className="row"><button type="button" className="btn" onClick={() => box.current?.close()}>Cancel</button><button type="button" className="btn danger" onClick={() => { box.current?.close(); onYes() }}>{action}</button></div>
+    </dialog>
+  </>
 }
 
 const TONE_WORD: Record<Tone, string> = { ok: 'Good', warn: 'Warning', bad: 'Problem', muted: '' }

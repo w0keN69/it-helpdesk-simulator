@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { scenarioById } from '../../scenarios'
 import type { Step } from '../../engine/session'
-import { discardTicket, dispatch, openTicket, pauseShift, setDraft, setPage, ticketKey, tickShift, useApp } from '../../state/store'
+import { discardTicket, dispatch, extendShift, openTicket, pauseShift, setDraft, setPage, ticketKey, tickShift, useApp } from '../../state/store'
 import { go } from '../../state/route'
-import { simClock } from '../../learning/shift'
+import { arrived, secondsLeft, simClock, type Shift } from '../../learning/shift'
 import { employee } from '../../content/company'
-import { MODE, PageTitle } from '../bits'
+import { Confirm, focusHeading, MODE, PageTitle } from '../bits'
 import { CaseFile } from './CaseFile'
 import { Talk } from './Talk'
 import { Tools } from './Tools'
@@ -23,14 +23,27 @@ export function useShiftClock(active: boolean): void {
   }, [active])
 }
 
+/** Time left in words, how many tickets wait, and announcements for people who can't see either. */
+export function ShiftClock({ shift, paused }: { shift: Shift; paused: boolean }) {
+  const left = secondsLeft(shift); const min = left === null ? null : Math.ceil(left / 60); const inQueue = arrived(shift)
+  return <>
+    <span className="clock" role="timer" aria-label="Office time">{simClock(shift.elapsed)}</span>
+    <span className="muted">{min === null ? 'No time limit' : `${min} min left`}</span>
+    <p className="sr" role="status">{inQueue.length} {inQueue.length === 1 ? 'ticket has' : 'tickets have'} arrived</p>
+    <p className="sr" role="status">{min !== null && min <= 5 && (min <= 1 ? 'One minute left in this shift' : 'Five minutes left in this shift')}</p>
+    {min !== null && min <= 5 && <button className="btn small" onClick={extendShift}>Add 5 minutes</button>}
+    <button className="btn small" onClick={() => pauseShift(!paused)}>{paused ? 'Continue' : 'Pause'}</button>
+  </>
+}
+
 export function Workspace({ id, inShift = false }: { id: string; inShift?: boolean }) {
   const sc = scenarioById(id); const key = ticketKey(id, inShift); const { work } = useApp()
   const t = work.tickets[key]; const shift = work.shift
-  const [zone, setZone] = useState<Zone>('talk'); const title = useRef<HTMLHeadingElement>(null)
+  const [zone, setZone] = useState<Zone>('talk'); const [read, setRead] = useState(0); const panes = useRef<HTMLDivElement>(null); const title = useRef<HTMLHeadingElement>(null)
   const inThisShift = inShift && shift !== null && shift.tickets.some((x) => x.id === id)
   useShiftClock(inThisShift && !shift.ended)
   const done = t?.s.outcome !== null && t !== undefined
-  useEffect(() => { title.current?.focus({ preventScroll: true }) }, [t === undefined]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (title.current) { document.title = `Ticket ${id} | IT Helpdesk Simulator`; focusHeading(title.current) } }, [t === undefined]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (done) go(inShift ? `/shift/${id}/debrief` : `/ticket/${id}/debrief`) }, [done, id, inShift])
   useEffect(() => { if (inShift && shift?.ended && !done) go('/shift') }, [inShift, shift?.ended, done])
   useEffect(() => {
@@ -43,24 +56,32 @@ export function Workspace({ id, inShift = false }: { id: string; inShift?: boole
   if (!t) return inShift ? <div className="stack"><PageTitle lead="Take tickets from the shift queue.">This ticket isn't open</PageTitle><p><a href="#/shift">Go to the shift</a></p></div> : <Start id={id} />
 
   const onStep = (st: Step) => dispatch(key, st)
-  const news = { talk: t.s.chat.at(-1)?.from === 'user' && zone !== 'talk', tools: false, case: false }
+  const news = zone !== 'talk' && t.s.chat.slice(read).some((m) => m.from !== 'tech')
+  const show = (z: Zone) => {
+    if (zone === 'talk') setRead(t.s.chat.length)
+    setZone(z)
+    // On small screens the page itself scrolls, so a pane starts at its top.
+    const top = panes.current?.offsetTop ?? 0
+    if (window.scrollY > top) window.scrollTo(0, top)
+  }
+  const paused = inShift && work.paused; const waiting = inShift && shift ? arrived(shift).filter((x) => x.taken === undefined).length : 0
   return (
     <div className="workspace">
       <header className="ticket-bar">
         <div><h1 ref={title} tabIndex={-1}>{sc.id}</h1><span className="muted">{MODE[t.s.mode]}, {employee(sc.user).name}</span></div>
         <div className="row">
-          {inShift && shift && <><span className="clock" role="timer" aria-label="Shift time">{simClock(shift.elapsed)}</span><button className="btn small" onClick={() => pauseShift(!work.paused)}>{work.paused ? 'Continue' : 'Pause'}</button><a className="btn small" href="#/shift">Shift queue</a></>}
-          {!inShift && <><button className="btn small" onClick={() => { if (window.confirm('Start this ticket again? Your work on it so far will be deleted.')) discardTicket(key) }}>Start again</button><a className="btn small" href="#/">Save and leave</a></>}
+          {inShift && shift && <><ShiftClock shift={shift} paused={work.paused} /><a className="btn small" href="#/shift">Shift queue{waiting > 0 && ` (${waiting} waiting)`}</a></>}
+          {!inShift && <><Confirm className="btn small" label="Start again" question="Start this ticket again? Your work on it so far will be deleted." action="Yes, start again" onYes={() => discardTicket(key)} /><a className="btn small" href="#/">Save and leave</a></>}
         </div>
       </header>
-      <div className="zones" role="group" aria-label="Show">{ZONES.map((z) => <button key={z.id} aria-pressed={zone === z.id} onClick={() => setZone(z.id)}>{z.label}{news[z.id] && <span className="dot"><span className="sr"> new reply</span></span>}</button>)}</div>
-      {inShift && work.paused ? <div className="stack paused"><h2>Shift paused</h2><p>The clock has stopped. Continue when you're ready.</p><button className="btn primary" onClick={() => pauseShift(false)}>Continue the shift</button></div> : (
-        <div className="grid" data-zone={zone}>
-          <div className="zone talk-zone"><Talk sc={sc} s={t.s} onStep={onStep} /></div>
-          <div className="zone tools-zone"><Tools sc={sc} s={t.s} page={t.page} onPage={(p) => setPage(key, p)} onStep={onStep} /></div>
-          <div className="zone case-zone"><CaseFile sc={sc} s={t.s} draft={t.draft} seed={t.at % 9973} onStep={onStep} onDraft={(d) => setDraft(key, d)} /></div>
-        </div>
-      )}
+      <div className="zones" role="group" aria-label="Show" hidden={paused}>{ZONES.map((z) => <button key={z.id} aria-pressed={zone === z.id} onClick={() => show(z.id)}>{z.label}{z.id === 'talk' && news && <span className="dot"><span className="sr"> new reply</span></span>}</button>)}</div>
+      {paused && <div className="stack paused"><h2>Shift paused</h2><p>The clock has stopped. Continue when you're ready.</p><button className="btn primary" onClick={() => { pauseShift(false); title.current?.focus() }}>Continue the shift</button></div>}
+      {/* The panes stay in place while the shift is paused, so nothing the learner typed is lost. */}
+      <div className="grid" data-zone={zone} ref={panes} hidden={paused}>
+        <div className="zone talk-zone"><Talk sc={sc} s={t.s} onStep={onStep} /></div>
+        <div className="zone tools-zone"><Tools sc={sc} s={t.s} page={t.page} onPage={(p) => setPage(key, p)} onStep={onStep} /></div>
+        <div className="zone case-zone"><CaseFile sc={sc} s={t.s} draft={t.draft} seed={t.at % 9973} onStep={onStep} onDraft={(d) => setDraft(key, d)} /></div>
+      </div>
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { startSession, step, type Mode, type Note, type Session, type Step } fro
 import { score, type Score } from '../engine/scoring'
 import { scenarioById, SCENARIOS } from '../scenarios'
 import { emptyProgress, load, recordAttempt, sanitise, save, schedule, type Progress } from '../learning/progress'
-import { createShift, isOver, scoreShift, type Shift, type ShiftLength, type ShiftLevel } from '../learning/shift'
+import { createShift, isOver, paceOf, RATE, scoreShift, type Pace, type Shift, type ShiftLength, type ShiftLevel } from '../learning/shift'
 import type { ConsoleId } from '../engine/types'
 
 // Application state. A tiny external store: plain data in, plain data out, saved to localStorage.
@@ -130,17 +130,22 @@ export const ticketScore = (t: OpenTicket): Score | null => {
 
 // Shift ---------------------------------------------------------------------
 
-export function startShift(length: ShiftLength, level: ShiftLevel, seed = Date.now()): void {
+export function startShift(length: ShiftLength, level: ShiftLevel, pace: Pace = 'normal', seed = Date.now()): void {
   const recent = state.progress.attempts.slice(-15).map((a) => a.scenarioId)
   const tickets = Object.fromEntries(Object.entries(state.work.tickets).filter(([k]) => !k.startsWith('shift:')))
-  setWork({ shift: createShift(SCENARIOS, length, level, seed, recent), tickets, paused: false }, true)
+  setWork({ shift: createShift(SCENARIOS, length, level, seed, recent, pace), tickets, paused: false }, true)
 }
 export function tickShift(seconds: number): void {
   const s = state.work.shift
   if (!s || s.ended || state.work.paused) return
-  const elapsed = Math.min(s.length * 60, s.elapsed + seconds)
+  const elapsed = s.elapsed + seconds * RATE[paceOf(s)]
   setWork({ shift: { ...s, elapsed } })
   if (isOver({ ...s, elapsed })) endShift()
+}
+/** Gives five more real minutes. It can be used as often as needed. */
+export function extendShift(): void {
+  const s = state.work.shift
+  if (s && !s.ended) setWork({ shift: { ...s, extra: (s.extra ?? 0) + 300 * RATE[paceOf(s)] } }, true)
 }
 export const pauseShift = (paused: boolean): void => setWork({ paused }, true)
 export function endShift(): void {

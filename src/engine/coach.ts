@@ -45,14 +45,14 @@ function tip(sc: Scenario, s: Session, c: { greeted: boolean; questions: number;
   if (s.outcome) return 'Ticket closed. The debrief shows what you did well, and what to change next time.'
   const last = s.log.at(-1)
   if (last?.text.startsWith('User says')) return 'The user still has the problem. Undo a change that didn\'t help, and look for the fact that your theory doesn\'t explain.'
-  if (!c.greeted) return 'Someone is waiting for a sign of life. Acknowledge them before you start.'
+  if (!c.greeted) return 'The user doesn\'t know yet that somebody is helping. Reply to them before you start.'
   if (c.questions < 1) return 'Ask for the exact message or symptom. People often leave out the most useful detail.'
   if (c.questions < 2) return 'One question rarely narrows it down. Ask what changed, or who else has the problem.'
   if (c.looks < 1) return 'Now look for yourself. Try to reproduce the problem before you change anything.'
   if (c.looks < 2) return 'Compare what the user told you with what the systems show.'
   if (!s.theories.length) return coverage(sc, s) < 0.5 ? 'You have some facts, but they still allow several explanations. Which check would rule one of them out?' : 'You have enough to form a theory. Record it, and say how sure you are.'
   const t = s.theories.at(-1)
-  if (t && !t.ok) return 'That theory doesn\'t explain everything. Read the feedback, then look for the check that would settle it.'
+  if (t && !t.ok) return 'That theory doesn\'t explain everything. Read the feedback, then look for a check that proves or disproves it.'
   if (!s.changes.length) return sc.escalate?.mode === 'required' ? 'The cause fits. Before you change anything, ask yourself who owns the failing part.' : 'The theory fits. Make the smallest change that would fix it.'
   if (!c.tested) return 'A change isn\'t a fix until a test passes. Repeat the check that failed earlier.'
   if (!any(s, 'say:explain')) return 'Tell the user in plain language what happened.'

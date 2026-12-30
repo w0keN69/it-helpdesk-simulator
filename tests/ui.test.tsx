@@ -12,6 +12,10 @@ import { flush, getState, init, openTicket, resetAll } from '../src/state/store'
 
 // Plays tickets through the rendered interface: every step is a click, a selection or typed text.
 
+// jsdom has no modal dialogs. Opening and closing is all these tests need; focus is checked in a real browser.
+HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.close = function () { this.open = false }
+
 beforeEach(() => {
   localStorage.clear(); init(); location.hash = '#/'
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
@@ -34,7 +38,8 @@ function press(sc: Scenario, id: string, page: [Parameters<typeof viewFor>[1], s
   if (!hit) throw new Error(`${sc.id}: ${id} is not on ${page.join('/')}`)
   const { a, ctx } = hit; const tools = region('Tools'); const more = a.choose || a.inputs ? '…' : ''
   fireEvent.click(button(tools, `${a.label}${more}${ctx ? ` for ${ctx}` : ''}`))
-  if (!a.choose && !a.inputs && !a.confirm) return
+  if (a.confirm) { fireEvent.click(button(tools.querySelector('dialog[open]') as HTMLElement, `Yes, ${a.label[0].toLowerCase()}${a.label.slice(1)}`)); return }
+  if (!a.choose && !a.inputs) return
   const form = tools.querySelector('form.act-form') as HTMLFormElement; const value = id.slice(a.do.length + 1)
   if (a.choose) fireEvent.change(form.querySelector('select') as HTMLSelectElement, { target: { value } })
   if (a.inputs) value.split('|').forEach((v, i) => fireEvent.change(form.querySelectorAll('input')[i], { target: { value: v } }))
@@ -71,8 +76,8 @@ function work(sc: Scenario, steps: string[]) {
 function closeTicket(sc: Scenario) {
   const file = region('Case file'); const set = (label: string, value: string) => fireEvent.change(within(file).getByLabelText(new RegExp(`^${label}`)), { target: { value } })
   set('Impact', String(sc.impact)); set('Urgency', String(sc.urgency)); set('Symptom', sc.note.symptom); set('Action taken', sc.note.action); set('Verification', sc.note.verify)
-  fireEvent.change(file.querySelector('textarea[aria-describedby="h-cause"]') as HTMLElement, { target: { value: sc.note.cause } })
-  set('Root cause category', sc.causes.find((c) => c.ok)?.id ?? '')
+  fireEvent.change(file.querySelector('#f-cause') as HTMLElement, { target: { value: sc.note.cause } })
+  set('Cause from the list', sc.causes.find((c) => c.ok)?.id ?? '')
   if (sc.escalate?.mode === 'required') { set('Team', sc.escalate.team); fireEvent.click(button(file, 'Escalate ticket')) } else fireEvent.click(button(file, 'Resolve ticket'))
   goTo(`#/ticket/${sc.id}/debrief`)
 }
@@ -109,10 +114,10 @@ describe('honest feedback', () => {
   })
   it('reopens a ticket that was resolved without a fix', () => {
     openTicket(sc.id, 'practice'); render(<App />); goTo(`#/ticket/${sc.id}`); const file = region('Case file')
-    fireEvent.click(button(file, 'Resolve ticket')); expect(within(file).getByRole('alert').textContent).toContain('Still needed')
+    fireEvent.click(button(file, 'Resolve ticket')); expect(within(file).getByRole('alert').textContent).toContain('7 fields need an answer'); expect(document.activeElement).toBe(within(file).getByLabelText('Impact'))
     const set = (l: string, v: string) => fireEvent.change(within(file).getByLabelText(new RegExp(`^${l}`)), { target: { value: v } })
-    set('Impact', '3'); set('Urgency', '2'); set('Symptom', 'x'); set('Action taken', 'x'); set('Verification', 'x'); set('Root cause category', sc.causes[0].id)
-    fireEvent.change(file.querySelector('textarea[aria-describedby="h-cause"]') as HTMLElement, { target: { value: 'x' } }); fireEvent.click(button(file, 'Resolve ticket'))
+    set('Impact', '3'); set('Urgency', '2'); set('Symptom', 'x'); set('Action taken', 'x'); set('Verification', 'x'); set('Cause from the list', sc.causes[0].id)
+    fireEvent.change(file.querySelector('#f-cause') as HTMLElement, { target: { value: 'x' } }); fireEvent.click(button(file, 'Resolve ticket'))
     expect(session(sc).outcome).toBeNull(); expect(screen.getByRole('log').textContent).toContain('reopened by the user')
   })
 })

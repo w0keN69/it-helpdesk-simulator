@@ -29,8 +29,10 @@ export async function solveGuestWifi(page: Page) {
   await zone(page, 'Case file')
   await file.getByLabel('Impact').selectOption('3'); await file.getByLabel('Urgency').selectOption('1')
   for (const [l, v] of [['Symptom', 'Intranet and S: drive unreachable from the boardroom'], ['Root cause', 'Laptop had joined the guest Wi-Fi'], ['Action taken', 'Connected the laptop to KV-Corp Wi-Fi'], ['Verification', 'S: drive opens and the user confirmed']]) await file.getByRole('textbox', { name: l }).fill(v)
-  await file.getByLabel('Root cause category').selectOption({ label: 'He is connected to the guest Wi-Fi' })
+  await file.getByLabel('Cause from the list').selectOption({ label: 'He is connected to the guest Wi-Fi' })
   await file.getByRole('button', { name: 'Resolve ticket' }).click()
 }
 export const noOverflow = async (page: Page, where: string) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), where).toBeLessThanOrEqual(0)
+/** Content that is cut off without a way to scroll to it. Playwright can scroll such areas, but a person can't. */
+export const noClipping = async (page: Page, where: string) => expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.workspace, .workspace *')].filter((e) => !e.closest('.sr') && e.offsetHeight > 0 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => e.className)), where).toEqual([])
 export const ROUTES = ['', 'tickets', 'shift', 'review', 'interview', 'skills', 'roadmap', 'kb', 'kb/dns', 'settings', 'ticket/NET-02']
