@@ -8,6 +8,7 @@ import { score } from '../src/engine/scoring'
 import { questionsFor, startSession, step } from '../src/engine/session'
 import { close, fullSteps, offers, play } from '../src/engine/solve'
 import { test as cond } from '../src/engine/state'
+import EXAMPLE from '../src/scenarios/_template/example'
 import type { Block, ConsoleId, Scenario } from '../src/engine/types'
 
 const PREFIX: Record<string, string> = { windows: 'WIN', networking: 'NET', m365: 'M365', identity: 'IDN', azure: 'AZ', security: 'SEC', hardware: 'HW' }
@@ -44,7 +45,7 @@ describe('scenario library', () => {
   it('is plain data', () => { for (const s of SCENARIOS) expect(JSON.parse(JSON.stringify(s))).toEqual(s) })
 })
 
-describe.each(SCENARIOS.map((s) => [s.id, s] as const))('%s', (_id, sc) => {
+describe.each([...SCENARIOS, EXAMPLE].map((s) => [s.id, s] as const))('%s', (_id, sc) => {
   it('is well formed', () => {
     expect(sc.id).toMatch(new RegExp(`^${PREFIX[sc.category]}-\\d\\d$`))
     expect(EMPLOYEES.some((e) => e.id === sc.user)).toBe(true)

@@ -2,7 +2,7 @@ import type { Scenario } from '../engine/types'
 
 // Any .ts file placed in a category folder is picked up automatically. A file may export one
 // scenario or a list. No other file needs to change. See docs/SCENARIOS.md.
-const files = import.meta.glob<{ default: Scenario | Scenario[] }>('./*/*.ts', { eager: true })
+const files = import.meta.glob<{ default: Scenario | Scenario[] }>(['./*/*.ts', '!./_template/*.ts'], { eager: true })
 
 const ORDER = ['windows', 'networking', 'm365', 'identity', 'azure', 'security', 'hardware']
 
