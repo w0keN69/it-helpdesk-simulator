@@ -1,6 +1,6 @@
 import type { Adapter, World } from './baseWorld'
 import type { CustomCommand, Impact } from './types'
-import { isApipa, isIp, prefixLen, primary, reach, renewLease, resolveName, segment, vpnUp } from './network'
+import { isApipa, isIp, prefixLen, primary, reach, renewLease, resolveName, segment, vpnUp, own } from './network'
 import { fill, patch, test } from './state'
 import { runAction } from './actions'
 
@@ -192,7 +192,7 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
       if (args[0] === 'stop' && args[1]) { const k = findSvc(args.slice(1).join(' ').replace(/"/g, '')); return k ? act(`svc.stop:${k}`) : done('The service name is invalid.', [], 0, false) }
       if (args[0] === 'start') return done(`These Windows services are started:\n\n${Object.values(w.pc.services).filter((s) => s.status === 'Running').map((s) => `   ${s.label}`).join('\n')}`, ['services'])
       if (args[0] === 'user' && args[1]) {
-        const u = w.ad.users[args[1]]
+        const u = own(w.ad.users, args[1])
         if (!u) return done('The user name could not be found.', [], 0, false)
         return done([`User name                    ${args[1]}`, `Full Name                    ${u.name}`, `Account active               ${u.enabled ? (u.locked ? 'Locked' : 'Yes') : 'No'}`, `Password last set            ${u.lastSet}`, `Password expires             ${u.pwExpired ? 'Expired' : 'In 56 days'}`, `Last logon                   ${u.lastLogon}`, `Global Group memberships     ${u.groups.map((g) => `*${g}`).join('\n                             ')}`].join('\n'), [`aduser:${args[1]}`])
       }
@@ -250,10 +250,10 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
       return done(c.trust === 'ok' ? 'True' : 'False', [`channel:${c.trust}`])
     }
     case 'get-aduser': case 'unlock-adaccount': {
-      const id = args.find((x) => !x.startsWith('-') && w.ad.users[x])
-      if (!id) return done(`${cmd} : Cannot find an object with identity: '${args[0] ?? ''}' under: 'DC=corp,DC=kopjeview,DC=example'.`, [], 0, false)
+      const id = args.find((x) => !x.startsWith('-') && own(w.ad.users, x)) ?? ''
+      const u = own(w.ad.users, id)
+      if (!u) return done(`${cmd} : Cannot find an object with identity: '${args[0] ?? ''}' under: 'DC=corp,DC=kopjeview,DC=example'.`, [], 0, false)
       if (cmd === 'unlock-adaccount') return act(`ad.unlock:${id}`)
-      const u = w.ad.users[id]
       return done(`Name            : ${u.name}\nEnabled         : ${u.enabled ? 'True' : 'False'}\nLockedOut       : ${u.locked ? 'True' : 'False'}\nPasswordExpired : ${u.pwExpired ? 'True' : 'False'}\nBadLogonCount   : ${u.badCount}\nOU              : ${u.ou}`, [`aduser:${id}`])
     }
     case 'search-adaccount': return done(Object.entries(w.ad.users).filter(([, u]) => u.locked).map(([k, u]) => `${u.name} (${k})`).join('\n') || 'No locked accounts.', Object.entries(w.ad.users).filter(([, u]) => u.locked).map(([k]) => `aduser:${k}`))

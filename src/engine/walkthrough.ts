@@ -5,7 +5,11 @@ import { questionsFor } from './session'
 import { APP_NAMES, runApp } from './state'
 import { SAY } from './standards'
 
-export const actsIn = (blocks: Block[]): Act[] => blocks.flatMap((b) => (b.t === 'acts' ? b.acts : b.t === 'props' ? b.acts ?? [] : b.t === 'table' ? b.rows.flatMap((r) => r.acts ?? []) : []))
+/** Every action on a page. An action in a table row also carries the row's name, because its label ("Start") means little alone. */
+export const actsIn = (blocks: Block[]): (Act & { row?: string })[] => blocks.flatMap((b) => {
+  if (b.t === 'table') return b.rows.flatMap((r) => (r.acts ?? []).map((a) => ({ ...a, row: typeof r.cells[0] === 'string' ? r.cells[0] : r.cells[0].text })))
+  return b.t === 'note' ? [] : b.acts ?? []
+})
 
 export interface WalkStep { kind: 'talk' | 'look' | 'do' | 'think' | 'test'; text: string; code?: string }
 
@@ -32,7 +36,8 @@ export function walkthrough(sc: Scenario, steps: string[]): WalkStep[] {
       const partial = acts.find((a) => (a.choose || a.inputs) && rest.startsWith(a.do))
       const value = partial ? rest.slice(partial.do.length + 1).split('|').join(', ') : ''
       const opt = partial?.choose?.options.find((o) => o.v === value)?.label ?? value
-      out.push({ kind: 'do', text: exact?.label ?? (partial ? `${partial.label}: ${opt}` : rest) })
+      const hit = exact ?? partial
+      out.push({ kind: 'do', text: hit ? `${hit.label}${opt ? `: ${opt}` : ''}${hit.row ? ` (${hit.row})` : ''}` : rest })
     }
   })
   return out

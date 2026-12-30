@@ -3,6 +3,9 @@ import type { Adapter, HostRec, World } from './baseWorld'
 // A small but honest IP model. Symptoms are computed from configuration, never scripted, so any
 // sequence of learner actions produces a consistent result.
 
+/** Own-property lookup for keys that a learner can type, so words like "constructor" are just unknown names. */
+export const own = <T,>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined)
+
 const toInt = (ip: string): number => ip.split('.').reduce((n, o) => n * 256 + Number(o), 0)
 export const isIp = (s: string): boolean => /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every((o) => Number(o) <= 255)
 export const isMask = (s: string): boolean => isIp(s) && /^1*0*$/.test(toInt(s).toString(2).padStart(32, '0')) && toInt(s) > 0
@@ -97,8 +100,9 @@ export function resolveName(w: World, name: string, opts: { server?: string; ski
   const key = h ? Object.keys(w.net.hosts).find((k) => w.net.hosts[k] === h) ?? n : n
   const fqdn = h?.fqdn ?? (n.includes('.') ? n : `${n}.corp.kopjeview.example`)
   if (!opts.skipLocal) {
-    if (w.pc.hostsFile[key]) return { ok: true, ip: w.pc.hostsFile[key], fqdn, source: 'hosts file', server: '', why: 'ok' }
-    if (w.pc.dnsCache[key]) return { ok: true, ip: w.pc.dnsCache[key], fqdn, source: 'cache', server: '', why: 'ok' }
+    const file = own(w.pc.hostsFile, key); const cached = own(w.pc.dnsCache, key)
+    if (file) return { ok: true, ip: file, fqdn, source: 'hosts file', server: '', why: 'ok' }
+    if (cached) return { ok: true, ip: cached, fqdn, source: 'cache', server: '', why: 'ok' }
   }
   const a = primary(w)
   const configured = opts.server ? [opts.server] : [...(vpnUp(w) ? w.pc.adapters.vpn.dns : []), ...(a?.dns ?? [])]

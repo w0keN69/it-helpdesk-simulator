@@ -5,6 +5,11 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 700,
+    // Separate files, so a small change to the app does not make learners download every scenario again.
+    rollupOptions: { output: { manualChunks: (id) => (id.includes('/node_modules/react') || id.includes('/node_modules/scheduler') ? 'react' : id.includes('/src/scenarios/') || id.includes('/src/content/') ? 'content' : undefined) } },
+  },
   test: { environment: 'node', include: ['tests/**/*.test.{ts,tsx}'] },
 })

@@ -4,9 +4,13 @@ import { SLA } from '../engine/sla'
 import { RESOURCES } from '../content/resources'
 
 /** Page heading. Takes focus on navigation so screen reader and keyboard users land in the new page. */
+// Moving focus to the heading announces a page change. On the first load it stays at the top, so Tab reaches "Skip to content" first.
+let navigated = false
+window.addEventListener('hashchange', () => { navigated = true }, { once: true })
+
 export function PageTitle({ children, lead, aside }: { children: ReactNode; lead?: ReactNode; aside?: ReactNode }) {
   const ref = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); window.scrollTo(0, 0) }, [])
+  useEffect(() => { if (navigated) ref.current?.focus({ preventScroll: true }); window.scrollTo(0, 0) }, [])
   return <header className="page-title"><div><h1 ref={ref} tabIndex={-1}>{children}</h1>{lead && <p>{lead}</p>}</div>{aside}</header>
 }
 

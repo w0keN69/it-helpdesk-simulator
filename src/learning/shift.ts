@@ -40,9 +40,10 @@ export function createShift(all: Scenario[], length: ShiftLength, level: ShiftLe
   take((s) => prio(s) <= 2)
   take((s) => prio(s) === 4)
   while (picked.length < n) { const before = picked.length; take(() => true); if (picked.length === before) break }
-  // The critical ticket never arrives first, so the learner has to notice it.
-  const rest = shuffle(picked.slice(1), seed + 1)
-  const order = [rest[0], picked[0], ...rest.slice(1)].filter(Boolean)
+  // The most important ticket arrives second, shortly after the first, so the learner has to notice it.
+  const top = picked.reduce((a, b) => (prio(b) < prio(a) ? b : a))
+  const rest = shuffle(picked.filter((x) => x !== top), seed + 1)
+  const order = [rest[0], top, ...rest.slice(1)].filter(Boolean)
   const span = length * 60 * 0.55
   const tickets = order.map((s, i) => ({ id: s.id, arrives: i === 0 ? 0 : i === 1 ? 20 : Math.round((span * (i - 1)) / Math.max(1, order.length - 2)) }))
   return { v: 1, seed, length, level, elapsed: 0, tickets, ended: false }

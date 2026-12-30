@@ -15,7 +15,7 @@ export function ArticleSearch({ inline = false }: { inline?: boolean }) {
   const [q, setQ] = useState(''); const [open, setOpen] = useState<Article | null>(null); const hits = searchArticles(q)
   if (inline && open) return <><button className="btn small" onClick={() => setOpen(null)}>Back to search</button><h3>{open.title}</h3><ArticleBody a={open} level={4} /></>
   const row = (a: Article) => <li key={a.id}>{inline ? <button className="linkish" onClick={() => setOpen(a)}>{a.title}</button> : <a href={`#/kb/${a.id}`}>{a.title}</a>}<span className="muted">{a.summary}</span></li>
-  const H = inline ? 'h4' : 'h2'
+  const H = inline ? 'h3' : 'h2'
   return <>
     <form role="search" className="filters" onSubmit={(e) => e.preventDefault()}><label>Search the knowledge base<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="169.254, spooler, quarantine" /></label></form>
     {q.trim().length > 1 ? <><p role="status" className="muted">{hits.length} {hits.length === 1 ? 'article' : 'articles'}</p>{hits.length ? <ul className="rows">{hits.map(row)}</ul> : <p>No article matches. Try the error code, or one word from the symptom.</p>}</>
