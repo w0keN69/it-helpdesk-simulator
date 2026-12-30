@@ -131,6 +131,7 @@ export function step(sc: Scenario, prev: Session, st: Step): Session {
       break
     }
     case 'cmd': {
+      s.last = null
       const r = runCommand(w, st.line, sc.commands)
       if (r.clear) s.term = []
       else if (st.line.trim()) s.term.push({ cmd: st.line.slice(0, 400), out: r.out })

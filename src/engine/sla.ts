@@ -2,11 +2,11 @@ import type { Priority } from './types'
 
 // Impact x urgency matrix. Rows are impact, columns are urgency. This is the simulator's own policy,
 // built on the common ITSM approach of deriving priority from both values.
-const MATRIX: Priority[][] = [[1, 2, 3], [2, 3, 4], [3, 4, 4]]
+const MATRIX: Priority[][] = [[1, 2, 3], [2, 3, 3], [3, 3, 4]]
 export const priorityFor = (impact: 1 | 2 | 3, urgency: 1 | 2 | 3): Priority => MATRIX[impact - 1][urgency - 1]
 
-export const IMPACT = { 1: 'Whole site, many people, or a serious security risk', 2: 'A team, or one person who cannot work', 3: 'One person who can still work' } as const
-export const URGENCY = { 1: 'Work is stopped or damage is growing now', 2: 'Needed today', 3: 'Can wait or has a workaround' } as const
+export const IMPACT = { 1: 'The whole site or company, or all customers', 2: 'A team, a shared service, or a safety or data risk', 3: 'One person' } as const
+export const URGENCY = { 1: 'Work is stopped, or damage is growing right now', 2: 'Needed today, some work is possible', 3: 'Can wait, or there is a workaround' } as const
 
 export const SLA: Record<Priority, { label: string; respondMin: number; resolveMin: number }> = {
   1: { label: 'Critical', respondMin: 15, resolveMin: 120 }, 2: { label: 'High', respondMin: 30, resolveMin: 240 },

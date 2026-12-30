@@ -5,7 +5,7 @@ const scenarios: Scenario[] = [
     id: 'HW-01', title: 'Desktop will not switch on', category: 'hardware', tier: 1, difficulty: 1, skills: ['hw-components', 'hw-boot'], objectives: ['a1-hw', 'a2-ops'],
     kind: 'Incident', user: 'gmahlangu', channel: 'Phone', subject: 'Computer is dead',
     body: 'Hello dear, my computer won\'t switch on at all. No lights, no sound. The cleaners were here early this morning and the desk is lovely and shiny.',
-    impact: 3, urgency: 2, priorityWhy: 'One person who can\'t work, with visitors arriving.',
+    impact: 3, urgency: 1, priorityWhy: 'One person who can\'t work, with visitors arriving.',
     world: { 'pc.boots': false, 'hw.strip': false },
     nodes: [
       { console: 'bench', id: 'front', label: 'Computer and screen', group: 'At the desk', view: [{ t: 'props', rows: [{ k: 'Power light', v: 'Off', tone: 'bad', when: '!hw.strip' }, { k: 'Power light', v: 'On', tone: 'ok', when: 'hw.strip' }, { k: 'Fans', v: 'Silent', when: '!hw.strip' }, { k: 'Fans', v: 'Running', when: 'hw.strip' }, { k: 'Screen light', v: 'Off', tone: 'bad', when: '!hw.strip' }, { k: 'Screen light', v: 'On', tone: 'ok', when: 'hw.strip' }], acts: [{ do: 'x:press', label: 'Press the power button' }] }] },
@@ -68,7 +68,7 @@ const scenarios: Scenario[] = [
     id: 'HW-03', title: 'No bootable device', category: 'hardware', tier: 1, difficulty: 2, skills: ['hw-boot'], objectives: ['a1-hw', 'a2-ts'],
     kind: 'Incident', user: 'dsithole', channel: 'Phone', subject: 'Black screen with white text',
     body: 'PC won\'t start. White text. "No bootable device".',
-    impact: 3, urgency: 2, priorityWhy: 'One person who can\'t receive stock on this PC.',
+    impact: 3, urgency: 1, priorityWhy: 'One person who can\'t receive stock on this PC.',
     world: { 'pc.boots': false, 'hw.usb': true, 'hw.order': 'USB first' },
     nodes: [
       { console: 'bench', id: 'ports', label: 'Ports and screen', group: 'At the desk', view: [{ t: 'props', rows: [{ k: 'Screen', v: '"No bootable device. Insert boot disk and press any key"', tone: 'bad', when: '!pc.boots' }, { k: 'Screen', v: 'Windows sign-in', tone: 'ok', when: 'pc.boots' }, { k: 'Rear USB port', v: 'A blue USB stick', tone: 'warn', when: 'hw.usb' }, { k: 'Rear USB port', v: 'Empty', when: '!hw.usb' }], acts: [{ do: 'x:pull', label: 'Remove the USB stick and restart' }, { do: 'x:restart', label: 'Restart' }] }] },

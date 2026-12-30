@@ -92,7 +92,7 @@ const scenarios: Scenario[] = [
     id: 'M365-09', title: 'New starter, no licences left', category: 'm365', tier: 2, difficulty: 3, skills: ['m365-licensing', 'id-lifecycle'], objectives: ['md-apps', 'az1-id', 'a2-ops'],
     kind: 'Service request', user: 'lnaidoo', channel: 'Portal', subject: 'New starter has no email',
     body: 'Neo Zulu started in Sales today and can sign in to Windows, but Outlook says there is no licence. Neo\'s induction is at 11:00. Please treat the personal details as confidential.',
-    impact: 3, urgency: 2, priorityWhy: 'One person who can\'t use email or Teams on their first day.',
+    impact: 3, urgency: 1, priorityWhy: 'One person who can\'t use email or Teams on their first day.',
     world: {
       'cloud.licenses.Business Premium.used': 20,
       'cloud.users.nzulu': { name: 'Neo Zulu', license: 'None', blocked: false, mfa: [], mfaReset: true, tap: false, sessions: 1, used: 0, quota: 50, archive: false, forward: '', rules: [], signins: [['Today 08:20', 'Office 365', 'Midrand HQ', 'Success']], risk: 'None' },
