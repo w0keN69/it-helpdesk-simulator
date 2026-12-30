@@ -84,7 +84,7 @@ export function test(w: World, c: Cond | undefined): boolean {
 export function runApp(w: World, id: string): { ok: boolean; text: string; name: string } {
   const spec = w.apps[id]
   const name = spec?.name ?? APP_NAMES[id] ?? id
-  if (!w.pc.boots) return { ok: false, name, text: 'Windows is not running on this PC.' }
+  if (!w.pc.boots && (spec?.on ?? 'pc') === 'pc') return { ok: false, name, text: 'Windows is not running on this PC.' }
   const hit = spec?.checks.find((c) => test(w, c.when))
   return hit ? { ok: hit.ok, text: fill(w, hit.text), name } : { ...appBase(w, id), name }
 }

@@ -20,7 +20,7 @@ function playChecked(sc: Scenario, steps: string[]) {
     const [k, ...r] = text.split(' '); const rest = r.join(' ')
     if (k === 'open') {
       const [c, n] = rest.split('/') as [ConsoleId, string]
-      const known = nodesFor(s.world, c, sc).some((x) => x.id === n) || (/^user-/.test(n) && Boolean(s.world.ad.users[n.slice(5)]))
+      const known = nodesFor(s.world, c, sc).some((x) => x.id === n) || (/^user-/.test(n) && n.slice(5) in (c === 'm365' ? s.world.cloud.users : s.world.ad.users))
       expect(known, `${sc.id}: "${text}" opens a page that does not exist`).toBe(true)
       expect(viewFor(s.world, c, n, sc).length, `${sc.id}: "${text}" is an empty page`).toBeGreaterThan(0)
       node = [c, n]
@@ -30,7 +30,11 @@ function playChecked(sc: Scenario, steps: string[]) {
       const acts = actsIn(viewFor(s.world, node![0], node![1], sc))
       expect(offers(acts, rest), `${sc.id}: "${text}" is not offered on ${node!.join('/')}. Offered: ${acts.map((a) => a.do).join(', ')}`).toBe(true)
     }
-    if (k === 'app') expect(nodesFor(s.world, 'pc', sc).some((x) => x.id === 'apps'), `${sc.id}: "${text}" but the PC is not running`).toBe(true)
+    if (k === 'app') {
+      const on = s.world.apps[rest]?.on ?? 'pc'
+      const shown = nodesFor(s.world, on, sc).some((x) => x.id === (on === 'pc' ? 'apps' : 'checks')) ? actsIn(viewFor(s.world, on, on === 'pc' ? 'apps' : 'checks', sc)) : []
+      expect(shown.some((a) => a.do === `app:${rest}`), `${sc.id}: "${text}" is not offered in the ${on} console`).toBe(true)
+    }
     if (k === 'ask') expect(questionsFor(sc).some((q) => q.id === rest), `${sc.id}: unknown question "${rest}"`).toBe(true)
   })
 }

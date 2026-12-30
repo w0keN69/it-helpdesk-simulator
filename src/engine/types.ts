@@ -138,8 +138,8 @@ export interface Scenario {
   nodes?: CustomNode[]
   actions?: CustomAction[]
   commands?: CustomCommand[]
-  /** App launch behaviour. First match wins, evaluated before built-in rules. */
-  apps?: Record<string, { name?: string; checks: { when?: Cond; ok: boolean; text: string }[] }>
+  /** App launches and tests. First match wins, evaluated before built-in rules. `on` moves a test from the user's PC to an admin console. */
+  apps?: Record<string, { name?: string; on?: ConsoleId; checks: { when?: Cond; ok: boolean; text: string }[] }>
   /** Automatic reactions, evaluated after each step. */
   react?: { on?: string[]; when?: Cond; once?: boolean; set?: Patch; say?: string }[]
   /** Answers to the standard questions every technician should know how to ask. */

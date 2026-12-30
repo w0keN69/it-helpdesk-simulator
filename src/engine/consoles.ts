@@ -46,9 +46,12 @@ const defaults: Record<ConsoleId, (w: World) => NodeDef[]> = {
   azure: () => [], sec: () => [], bench: () => [],
 }
 
+const appsOn = (w: World, c: ConsoleId): string[] => Object.keys(w.apps).filter((id) => (w.apps[id].on ?? 'pc') === c)
+
 export function nodesFor(w: World, c: ConsoleId, sc?: Scenario): NodeDef[] {
   const extra = (sc?.nodes ?? []).filter((n) => n.console === c && test(w, n.when)).map(({ id, label, group }) => ({ id, label, group }))
-  return [...defaults[c](w), ...extra]
+  const checks: NodeDef[] = c !== 'pc' && appsOn(w, c).length ? [{ id: 'checks', label: 'Checks and tests', group: 'Verify' }] : []
+  return [...defaults[c](w), ...extra, ...checks]
 }
 
 const a = (id: string, label: string, more: Partial<Act> = {}): Act => ({ do: id, label, ...more })
@@ -58,7 +61,7 @@ function pcView(w: World, n: string): Block[] {
   switch (n) {
     case 'apps': return [
       { t: 'note', text: 'Reproduce the problem before you change anything, and come back here to prove the fix.' },
-      { t: 'acts', title: 'Launch as the user', acts: [...new Set([...Object.keys(w.apps), 'web', 'intranet', 'track', 'outlook', 'teams', 'files', 'print'])].map((id) => a(`app:${id}`, w.apps[id]?.name ?? APP_NAMES[id] ?? id)) },
+      { t: 'acts', title: 'Launch as the user', acts: [...new Set([...appsOn(w, 'pc'), 'web', 'intranet', 'track', 'outlook', 'teams', 'files', 'print'])].map((id) => a(`app:${id}`, w.apps[id]?.name ?? APP_NAMES[id] ?? id)) },
     ]
     case 'taskmgr': {
       const procs = Object.entries(pc.procs).sort((x, y) => y[1].cpu + y[1].disk - x[1].cpu - x[1].disk)
@@ -170,6 +173,7 @@ export function viewFor(w: World, c: ConsoleId, n: string, sc?: Scenario): Block
   const custom = sc?.nodes?.find((x) => x.console === c && x.id === n)
   if (custom) return custom.view.map((b) => interpolate(w, b)).filter((b): b is Block => b !== null)
   if (c === 'pc') return pcView(w, n)
+  if (n === 'checks') return [{ t: 'note', text: 'Run a check before your fix to see the problem, and again afterwards to prove that it is gone.' }, { t: 'acts', title: 'Run a check', acts: appsOn(w, c).map((id) => a(`app:${id}`, w.apps[id].name ?? id)) }]
   if (c === 'net') return netView(w, n)
   if (c === 'ad') return adView(w, n)
   if (c === 'm365') return m365View(w, n)
