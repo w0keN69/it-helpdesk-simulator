@@ -1,5 +1,5 @@
 import type { Category, Scenario } from '../engine/types'
-import type { Attempt, Progress } from '../learning/progress'
+import { bestAttempts, isSound, type Attempt, type Progress } from '../learning/progress'
 
 // The path from beginner to Tier 2. Each stage is measured from real attempts, not from time spent.
 
@@ -12,13 +12,8 @@ export interface Stage {
   checks: (p: Progress, solid: Attempt[], pool: Scenario[]) => Check[]
 }
 
-const best = (p: Progress): Map<string, Attempt> => {
-  const m = new Map<string, Attempt>()
-  for (const a of p.attempts) { const b = m.get(a.scenarioId); if (!b || a.total > b.total) m.set(a.scenarioId, a) }
-  return m
-}
-/** Best attempts that show understanding: 70% or more, and not closed on a guess. */
-export const solidAttempts = (p: Progress): Attempt[] => [...best(p).values()].filter((a) => a.total >= 70 && a.understanding !== 'lucky')
+/** Best attempts that show understanding: 70% or more, with the right cause and not on a guess. */
+export const solidAttempts = (p: Progress): Attempt[] => [...bestAttempts(p).values()].filter(isSound)
 const inPool = (solid: Attempt[], pool: Scenario[]) => solid.filter((a) => pool.some((s) => s.id === a.scenarioId)).length
 const recentAvg = (p: Progress, f: (a: Attempt) => number, n = 10) => { const l = p.attempts.slice(-n); return l.length ? Math.round(l.reduce((x, a) => x + f(a), 0) / l.length) : 0 }
 const cats = (solid: Attempt[], pool: Scenario[], wanted: Category[]) => wanted.filter((c) => solid.some((a) => pool.find((s) => s.id === a.scenarioId)?.category === c)).length
@@ -43,7 +38,7 @@ export const STAGES: Stage[] = [
     can: ['Prioritise several tickets and keep users informed', 'Answer common interview questions with an honest example', 'Work without guided help'],
     outside: ['Apply. You don\'t need to finish every certificate first', 'Practise two STAR stories out loud from your current or past work'],
     match: (s) => s.tier === 1 && s.difficulty >= 2,
-    checks: (p) => [{ label: 'Mock shifts at 75% or more', have: p.shifts.filter((s) => s.score >= 75).length, need: 3 }, { label: 'Interview questions rated good or strong', have: Object.values(p.interview).filter((r) => r.rating >= 2).length, need: 15 }, { label: 'Independent tickets at 80% or more', have: new Set(p.attempts.filter((a) => a.mode !== 'guided' && a.total >= 80 && a.understanding === 'solid').map((a) => a.scenarioId)).size, need: 15 }],
+    checks: (p) => [{ label: 'Full mock shifts at 75% or more', have: p.shifts.filter((s) => s.score >= 75 && !s.early).length, need: 3 }, { label: 'Interview questions rated good or strong', have: Object.values(p.interview).filter((r) => r.rating >= 2).length, need: 15 }, { label: 'Independent tickets at 80% or more', have: new Set(p.attempts.filter((a) => a.mode !== 'guided' && a.total >= 80 && a.understanding === 'solid').map((a) => a.scenarioId)).size, need: 15 }],
   },
   {
     id: 'tier2', label: 'Tier 2 skills', weeks: 'About 6 weeks', goal: 'Find root causes across several systems.',

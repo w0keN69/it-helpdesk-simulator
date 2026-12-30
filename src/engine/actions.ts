@@ -101,7 +101,10 @@ export const ACTIONS: Record<string, Handler> = {
   'net.proxyoff': { impact: 1, run: (w) => { w.pc.proxy.on = false; return 'Manual proxy turned off. Windows now connects directly.' } },
   'net.hostsrm': { impact: 1, run: (w, [k]) => { delete w.pc.hostsFile[k]; return 'Entry removed from C:\\Windows\\System32\\drivers\\etc\\hosts.' } },
   // Printing
-  'print.clear': { impact: 1, run: (w, [id]) => { const p = w.pc.printers[id]; p.queue = []; return `All jobs cancelled on ${p.label}.` } },
+  'print.clear': { impact: 1, run: (w, [id]) => {
+    const p = w.pc.printers[id]; p.queue = []
+    return w.pc.services.Spooler.status === 'Running' ? `All jobs cancelled on ${p.label}.` : 'The spooler is stopped, so Windows can\'t cancel jobs from the queue window. You deleted the waiting files in C:\\Windows\\System32\\spool\\PRINTERS instead. The queue is empty.'
+  } },
   'print.default': { impact: 0, run: (w, [id]) => { for (const [k, p] of Object.entries(w.pc.printers)) p.isDefault = k === id; return `${w.pc.printers[id].label} is now the default printer.` } },
   'print.online': { impact: 0, run: (w, [id]) => { const p = w.pc.printers[id]; if (p.status === 'Offline (Use Printer Offline is on)') p.status = 'Ready'; return `Use Printer Offline is off for ${p.label}.` } },
   'print.remove': { impact: 2, run: (w, [id]) => { const l = w.pc.printers[id].label; delete w.pc.printers[id]; return `${l} removed from this PC.` } },
@@ -127,8 +130,9 @@ export const ACTIONS: Record<string, Handler> = {
   } },
   'drive.map': { impact: 0, run: (w, [l]) => {
     const d = w.pc.drives[l]
+    if (!d) return no('System error 67 has occurred. The network name cannot be found. This simulator can only reconnect drives that the user already has: type net use to see them.')
     const stale = Object.keys(w.pc.creds).find((k) => w.pc.creds[k] === 'stale')
-    if (stale) { d.status = 'Access denied. The specified network password is not correct. (Error 86)'; return no('The specified network password is not correct. System error 86 has occurred.') }
+    if (stale) { d.status = 'The specified network password is not correct. (Error 86)'; return no('The specified network password is not correct. System error 86 has occurred.') }
     d.status = 'OK'; return `${l}: reconnected to ${d.path}.`
   } },
   'cred.rm': { impact: 1, run: (w, [k]) => { delete w.pc.creds[k]; return `Saved credential for ${k.replace(/_/g, '.')} removed. Windows will use the signed-in account.` } },

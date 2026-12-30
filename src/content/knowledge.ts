@@ -15,6 +15,7 @@ export const ARTICLES: Article[] = [
     id: 'method', title: 'Work every ticket in seven steps', topic: 'service', skills: [], summary: 'A repeatable order that stops you from guessing.', resources: ['method'],
     sections: [
       { h: 'The steps', steps: ['Identify: read the ticket, greet the user, and get the exact symptom.', 'Gather: ask what changed, who else is affected and when it started. Look at the device.', 'Theory: name the most likely cause that fits all the facts, not only the first one.', 'Test: find a check that would prove your theory wrong. Run it before you change anything.', 'Fix: make one change at a time, starting with the one that is easiest to undo.', 'Verify: repeat the test that failed earlier, then ask the user to confirm.', 'Document: write down symptom, cause, action and proof.'] },
+      { h: 'If you study for A+ or Network+', p: 'The A+ method has six steps: identify, theory, test, plan and carry out, verify, document. Network+ counts seven, because it separates the plan from carrying it out. The order is the same as here. This list only makes gathering facts a step of its own.' },
       { h: 'When a theory fails', p: 'That is progress, because you have ruled something out. Undo the change if it didn\'t help, return to the facts, and look for the one that your theory didn\'t explain.' },
       { h: 'Three questions that split most problems', list: ['Does it affect one person or several? This separates a device from a service.', 'Does it follow the user to another PC? This separates an account from a device.', 'What changed just before it started? Most faults follow a change.'] },
     ],
@@ -57,7 +58,7 @@ export const ARTICLES: Article[] = [
   {
     id: 'verify-caller', title: 'Verify a caller before you touch their account', topic: 'service', skills: ['id-accounts', 'sec-phishing'], summary: 'Attackers phone help desks because it works.', resources: ['cisaHelpdesk', 'tap'],
     sections: [
-      { h: 'How to verify', steps: ['Ask for something that only the employee should know, such as their employee number.', 'Hang up and call back on the number in the directory, not the one they give you.', 'If they can\'t be reached there, ask their manager to confirm, through a number you look up yourself.', 'Record how you verified them.'] },
+      { h: 'How to verify', steps: ['Ask for their name and employee number to find the right record. This proves nothing on its own, because attackers often know it. The call-back is the proof.', 'Hang up and call back on the number in the directory, not the one they give you.', 'If they can\'t be reached there, ask their manager to confirm, through a number you look up yourself.', 'Record how you verified them.'] },
       { h: 'Warning signs', list: ['Great hurry, and pressure through rank', 'A new phone number and a lost phone in the same call', 'A request to skip a step "just this once"', 'Annoyance when you mention a call-back'] },
       { h: 'Needs verification every time', list: ['Password resets', 'New or reset MFA methods', 'Unlocking or enabling accounts', 'BitLocker recovery keys'] },
     ],
@@ -90,7 +91,7 @@ export const ARTICLES: Article[] = [
   {
     id: 'path', title: 'Test the path step by step', topic: 'networking', skills: ['net-ip', 'net-physical'], summary: 'Yourself, gateway, server, internet: the first step that fails is where you look.', resources: ['ping', 'tracert', 'tracertUse'],
     sections: [
-      { h: 'Order', steps: ['ping 127.0.0.1 tests the network software on the PC.', 'ping your own address tests the adapter.', 'ping the gateway tests cable, switch and Wi-Fi.', 'ping a server in another network tests routing.', 'ping 8.8.8.8 tests the internet line.', 'ping a name tests DNS.'] },
+      { h: 'Order', steps: ['ping 127.0.0.1 tests the network software on the PC.', 'ping your own address shows that the address is set. It doesn\'t leave the PC, so it doesn\'t test the cable.', 'ping the gateway tests cable, switch and Wi-Fi.', 'ping a server in another network tests routing.', 'ping 8.8.8.8 tests the internet line.', 'ping a name tests DNS.'] },
       { h: 'Reading the results', list: ['"Request timed out": no reply. The target may be down, or it ignores ping.', '"Destination host unreachable" from your own address: the PC can\'t find the target on the local network.', 'Lost replies on the way to the gateway: suspect the cable, port or Wi-Fi.'], p: 'One star in a tracert is normal, since many routers don\'t reply. Everything failing from a certain hop onwards is a finding.' },
     ],
   },
@@ -106,14 +107,14 @@ export const ARTICLES: Article[] = [
     id: 'vpn', title: 'Remote worker can\'t connect', topic: 'networking', skills: ['net-vpn'], summary: 'Separate internet, sign-in and name problems.', resources: [],
     sections: [
       { h: 'Three stages', steps: ['Does the internet work without the VPN? If it doesn\'t, start with the home or hotel network.', 'Does the VPN connect? Error 691 means that the sign-in was refused: check for an expired password, a locked account or a missing group.', 'The VPN is connected, but company systems fail? Compare an address with a name. If only names fail, look at the DNS settings.'] },
-      { h: 'Expired passwords', p: 'Remote workers often miss the reminder that shows up in the office. After verification, reset the password, and make sure that they can change it on the way in.' },
+      { h: 'Expired passwords', p: 'Remote workers often miss the reminder that shows up in the office. After verification, reset the password. The user stays signed in, connects the VPN with the temporary password and sets a new one there. Then they lock and unlock the laptop with the VPN connected, so that Windows learns the new password too.' },
     ],
   },
   {
     id: 'printing', title: 'Printing problems', topic: 'windows', skills: ['printing', 'win-services'], summary: 'One PC, one printer, or everyone?', resources: ['printerFix', 'spooler', 'printStuck', 'printerOffline'],
     sections: [
       { h: 'Narrow it down', list: ['Everyone fails: printer, print server or network.', 'One PC fails on all printers: the Print Spooler service on that PC.', 'One PC fails on one printer: queue, driver or address.', 'It prints in the wrong place: the default printer changed.'] },
-      { h: 'Checks', steps: ['Open Printers and look at status and queue.', 'Look for a stuck job at the top of the queue.', 'Check that the Print Spooler service is running, and that it starts automatically.', 'Print a test page, then the user\'s real document.'] },
+      { h: 'Checks', steps: ['Open Printers and look at status and queue.', 'Look for a stuck job at the top of the queue.', 'Check that the Print Spooler service is running, and that it starts automatically.', 'If a job keeps crashing it: stop the service, delete the files in C:\\Windows\\System32\\spool\\PRINTERS, and start it again.', 'Print a test page, then the user\'s real document.'] },
       { h: 'Confidential prints', p: 'If a document came out on the wrong printer, collecting it comes before the fix.' },
       { h: 'Commands', cmds: [{ c: 'sc query spooler', d: 'Show whether the service is running' }, { c: 'net start spooler', d: 'Start the service' }] },
     ],
@@ -138,7 +139,7 @@ export const ARTICLES: Article[] = [
     sections: [
       { h: 'How to read it', steps: ['Note the exact time of the failure.', 'Open System for hardware, drivers and services, or Application for programs.', 'Look at errors in the minute before, not after.', 'Read source, event ID and the module or driver that is named.'] },
       { h: 'Worth remembering', list: ['41 Kernel-Power: the PC didn\'t shut down cleanly. It doesn\'t say why.', '1000 Application Error: names the program and the faulting module.', '7 disk: bad block. Save the data first.', '1014 DNS Client: names couldn\'t be resolved.'] },
-      { h: 'Blue screen on every start', p: 'Note the stop code and the driver name. Start in safe mode or the recovery environment, and undo the last change: a driver or an update.' },
+      { h: 'Blue screen on every start', p: 'Note the stop code and the driver name. Start in safe mode or the recovery environment, and undo the last change: a driver or an update. On Windows 11 24H2 and later the screen is black, not blue, and shows the same details.' },
     ],
   },
   {
@@ -153,7 +154,7 @@ export const ARTICLES: Article[] = [
     sections: [
       { h: 'Signed in to an empty desktop', p: 'This is usually a temporary profile. The files are still there, in the real profile folder. Tell the user this first, and ask them not to save anything until it is repaired.' },
       { h: 'Shared drive refuses the password', p: 'After a password change, Windows may keep sending the old one from Credential Manager. Remove the saved entry and connect again.' },
-      { h: 'Drive letter is missing', list: ['Test the path directly: can they open \\\\srv-file01\\Finance?', 'If they can, the mapping is missing. If they can\'t, look at groups or the network.', 'Mapped by Group Policy? Then check whether the user is in the right group and OU.'] },
+      { h: 'Drive letter is missing', list: ['Test the path directly: can they open \\\\fs01\\Finance?', 'If they can, the mapping is missing. If they can\'t, look at groups or the network.', 'Mapped by Group Policy? Then check whether the user is in the right group and OU.'] },
       { h: 'Commands', cmds: [{ c: 'net use', d: 'List mapped drives' }, { c: 'cmdkey /list', d: 'List saved credentials' }, { c: 'gpresult /r', d: 'Show which policies applied' }] },
     ],
   },
@@ -161,7 +162,7 @@ export const ARTICLES: Article[] = [
     id: 'outlook', title: 'Outlook and mailbox problems', topic: 'm365', skills: ['m365-mail', 'm365-licensing'], summary: 'Outlook on the web is your best test.', resources: ['outlookIssues', 'outlookSend', 'outlookProfile', 'sharedMailbox'],
     sections: [
       { h: 'Try Outlook on the web', p: 'If it works in the browser, mailbox and account are fine, and the fault is in the app or on the PC. If it fails there too, look at the mailbox, licence or service.' },
-      { h: 'Common patterns', list: ['Receives, but can\'t send: mailbox is over its limit, or the account is blocked for sending.', 'Closes on start: an add-in. Test with outlook.exe /safe.', 'Can read a shared mailbox, but can\'t reply from it: Send As permission is missing.', 'Expected email never arrives: check quarantine and junk before you blame the sender.'] },
+      { h: 'Common patterns', list: ['Receives, but can\'t send: mailbox is over its limit, or the account is blocked for sending.', 'Closes on start: an add-in. Test classic Outlook with outlook.exe /safe. The new Outlook doesn\'t load COM add-ins.', 'Can read a shared mailbox, but can\'t reply from it: Send As permission is missing.', 'Expected email never arrives: check quarantine and junk before you blame the sender.'] },
       { h: 'Releasing from quarantine', p: 'Find out why it was held. Check sender, links and attachments. Release one message instead of allowing the whole domain, unless the reason is clear.' },
     ],
   },
@@ -184,7 +185,7 @@ export const ARTICLES: Article[] = [
   {
     id: 'mfa', title: 'MFA and Conditional Access', topic: 'identity', skills: ['id-mfa'], summary: 'New phone, blocked sign-ins and unexpected prompts.', resources: ['tap', 'cisaHelpdesk'],
     sections: [
-      { h: 'New or lost phone', steps: ['Verify the user by call-back.', 'Remove the old method if the phone was lost or stolen.', 'Issue a Temporary Access Pass that is short and works once.', 'Let the user register the new phone, and test it.'], p: 'Don\'t switch MFA off, not even for a day.' },
+      { h: 'New or lost phone', steps: ['Verify the user by call-back.', 'Remove the old method and revoke sessions, because the old phone may still be signed in.', 'Issue a Temporary Access Pass that is short and works once.', 'Let the user register the new phone, and test it.'], p: 'Don\'t switch MFA off, not even for a day.' },
       { h: 'Read the sign-in log', p: 'It shows the time, app, device, location and which policy blocked the attempt. "Device must be compliant" is a device problem, not a password problem.' },
       { h: 'Prompts that the user didn\'t start', p: 'Someone has the password. Tell the user to deny, reset the password, revoke sessions and inform Security.' },
     ],
@@ -243,7 +244,7 @@ export const ARTICLES: Article[] = [
     sections: [
       { h: 'Files are being encrypted', steps: ['Isolate the PC from the network at once.', 'Leave it switched on. Memory can hold evidence.', 'Disable the account that is being used.', 'Call Security now. Don\'t send an email about it.', 'Find out who else shows signs.'] },
       { h: 'Don\'t', list: ['Clean, reinstall or restore before Security agrees', 'Contact the attacker', 'Plug in backup drives', 'Tell people that data is safe before anyone has checked'] },
-      { h: 'Stolen device', steps: ['Lock or wipe it remotely.', 'Revoke sessions and reset the password.', 'Confirm that the disk was encrypted.', 'Report it, with time, place and what was on it.'] },
+      { h: 'Stolen device', steps: ['Wipe a laptop remotely. Remote lock works on phones and Macs, not on Windows PCs.', 'Revoke sessions and reset the password.', 'Confirm that the disk was encrypted.', 'Report it, with time, place and what was on it.'] },
       { h: 'Personal information', p: 'In South Africa, POPIA requires organisations to notify the Information Regulator and affected people when personal information may have been accessed by an unauthorised person. That decision isn\'t yours to make on the service desk, but your notes on times and data are what the decision is based on.' },
     ],
   },

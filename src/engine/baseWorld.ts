@@ -58,7 +58,7 @@ export function baseWorld(userId: string) {
       groups: ['Domain Users', 'GG-VPN-Users', ...(groupsByDept[x.dept] ?? [])], ou: `${x.dept}/Users`, lastLogon: 'Today 07:52', manager: x.manager,
     }
     cloudUsers[x.id] = {
-      name: x.name, license: 'Business Premium', blocked: false, mfa: ['Authenticator app'], mfaReset: false, tap: false, sessions: 2, used: 18, quota: 50, archive: false,
+      name: x.name, license: 'Business Premium', blocked: false, mfa: ['Authenticator app'], mfaReset: false, tap: false, sessions: 2, used: 18, quota: 100, archive: false,
       forward: '', rules: [], signins: [['Today 07:55', 'Office 365', x.site, 'Success']], risk: 'None',
     }
   }
@@ -68,7 +68,7 @@ export function baseWorld(userId: string) {
     flags: {} as Record<string, unknown>,
     apps: {} as NonNullable<Scenario['apps']>,
     pc: {
-      host: u.device, user: u.id, name: u.name, os: 'Windows 11 Pro 24H2', model: u.device.includes('-DT-') ? 'Desktop tower' : 'Laptop', boots: true, joined: true,
+      host: u.device, user: u.id, name: u.name, os: 'Windows 11 Pro 25H2', model: u.device.includes('-DT-') ? 'Desktop tower' : 'Laptop', boots: true, joined: true,
       location: remote ? 'home' : 'office', uptimeDays: 3, pendingReboot: false, bitlocker: 'On', integrity: 'ok',
       adapters: { eth, wifi, vpn } as Record<string, Adapter>,
       dnsCache: {} as Record<string, string>,

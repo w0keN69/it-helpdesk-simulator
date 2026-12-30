@@ -51,7 +51,7 @@ const scenario: Scenario = {
     action: 'Started Windows Audio and set it to Automatic.', verify: 'The test sound plays. User confirmed.',
     keywords: { symptom: 'sound|audio', cause: 'service', action: 'start & automatic', verify: 'test|plays|confirm' },
   },
-  recall: { q: 'You start a service and the problem is gone. What else should you check?', options: ['That its startup type brings it back after a restart', 'That the PC has the newest BIOS', 'That the user has a new password', 'That the headset is under warranty'], answer: 0, why: 'A service that is set to Manual may be stopped again after the next restart.' },
+  recall: { q: 'You start a service and the problem is gone. What else should you check?', options: ['That its startup type brings it back after a restart', 'That the BIOS has the newest version for this model', 'That the user has set a new password today', 'That the headset is still under warranty'], answer: 0, why: 'A service that is set to Manual may be stopped again after the next restart.' },
   interview: { q: 'How do you tell an application problem from a Windows problem?', a: 'I test the same function outside the application. If sound fails everywhere, I look at the service and the driver first. If it fails only in one program, I check the settings of that program.' },
 
   // One good route. The opening message, the explanation and the confirmation are added automatically.
