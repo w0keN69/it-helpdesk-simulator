@@ -14,6 +14,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+/* Shown until the scripts arrive. The same colour in both themes, so nothing flashes. */
+.boot { position: fixed; inset: 0; margin: 0; display: grid; place-content: center; background: #0f4c5c; color: #fff; font-size: 1.25rem; }
 html { font-size: 100%; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.55 var(--body); }
 h1, h2, h3, h4 { font-family: var(--head); font-stretch: 88%; font-weight: 700; line-height: 1.2; margin: 0 0 .5rem; text-wrap: balance; }
