@@ -14,7 +14,7 @@ export function ActButton({ act, onAct, context }: { act: Act; onAct: OnAct; con
   const sr = context ? <span className="sr"> for {context}</span> : null
   if (act.confirm) return <Confirm className="btn small" label={<>{act.label}{sr}</>} question={act.confirm} action={`Yes, ${act.label[0].toLowerCase()}${act.label.slice(1)}`} onYes={() => onAct(act.do)} />
   if (!act.choose && !act.inputs) return <button className="btn small" onClick={() => onAct(act.do)}>{act.label}{sr}</button>
-  if (!open) return <button ref={trigger} className="btn small" aria-expanded={false} onKeyDown={noRepeat} onClick={() => setOpen(true)}>{act.label}…{sr}</button>
+  if (!open) return <button ref={trigger} className="btn small" aria-expanded={false} onKeyDown={noRepeat} onClick={() => { setVals(act.inputs?.map((i) => i.value) ?? []); setOpen(true) }}>{act.label}…{sr}</button>
   const run = () => {
     if (act.choose && !pick) return
     setOpen(false); setPick('')

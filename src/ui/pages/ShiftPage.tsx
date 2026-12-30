@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { scenarioById } from '../../scenarios'
 import { clearShift, endShift, openTicket, startShift, ticketKey, useApp } from '../../state/store'
 import { go } from '../../state/route'
-import { arrived, paceOf, RATE, scoreShift, secondsLeft, simClock, SPEED, targets, TICKETS, type Pace, type Shift, type ShiftLength, type ShiftLevel } from '../../learning/shift'
+import { arrived, endedEarly, paceOf, RATE, scoreShift, secondsLeft, simClock, SPEED, targets, TICKETS, type Pace, type Shift, type ShiftLength, type ShiftLevel } from '../../learning/shift'
 import { SLA } from '../../engine/sla'
 import { employee } from '../../content/company'
 import { ShiftClock, useShiftClock } from '../workspace/Workspace'
@@ -26,8 +26,9 @@ function Setup() {
         <button className="btn primary" type="submit">Start the shift</button>
       </form>
       <section className="panel"><h2>How it works</h2><ul>
-        <li>The office clock runs {SPEED * RATE[pace]} times faster than yours{pace === 'open' ? ', but the shift has no closing time.' : `, so a critical ticket must be picked up within ${Math.round(targets(1).respond / RATE[pace])} seconds.`}</li>
+        <li>The office clock runs {SPEED * RATE[pace]} times faster than yours{pace === 'open' ? ', but the shift has no closing time.' : `, so a user with a critical problem must hear from you within ${Math.round(targets(1).respond / RATE[pace])} seconds.`}</li>
         <li>No coach, no hints, and no priority labels. Read the tickets and judge impact and urgency yourself.</li>
+        <li>Close at least {Math.round(TICKETS[length] * 0.6)} of the {TICKETS[length]} tickets for a full result.</li>
         <li>You can pause at any time, and add five minutes near the end. The clock also stops when you switch to another tab.</li>
         <li>{pace === 'open' ? 'Your result combines the quality of closed tickets (two thirds) and the order you picked (one third).' : 'Your result combines the quality of closed tickets (50%), time targets (25%) and the order you picked (25%).'}</li></ul></section>
       {progress.shifts.length > 0 && <section><h2>Past shifts</h2><ul className="rows">{progress.shifts.slice(-8).reverse().map((x) => <li key={x.at} className="split"><span>{x.length} minutes<span className="muted">{ago(x.at, now)}, {x.closed} of {x.total} closed, triage {x.triage}%</span></span><b>{x.score}%</b></li>)}</ul></section>}
@@ -70,14 +71,14 @@ function Report({ s }: { s: Shift }) {
   return (
     <div className="stack">
       <PageTitle lead={`${paceOf(s) === 'open' ? 'No time limit' : `${s.length / RATE[paceOf(s)]} minutes`}, ${r.closed} of ${r.total} tickets closed`}>Shift report</PageTitle>
-      <section className="panel result-head"><div><p className="big">{r.score}%</p><p>{r.closed === 0 ? 'No ticket was closed, so quality counts as zero. Try a 15-minute shift, and finish one ticket completely.' : r.triage < 70 ? 'Read every waiting ticket before you take one.' : paceOf(s) !== 'open' && r.sla < 70 ? 'Your order was good. Send the first reply sooner, then start work.' : r.quality < 75 ? 'You kept up well. Now slow down on evidence and notes.' : 'A solid shift. Try a longer one, or add tier 2 tickets.'}</p></div>
+      <section className="panel result-head"><div><p className="big">{r.score}%</p><p>{r.closed === 0 ? 'No ticket was closed, so quality counts as zero. Try a 15-minute shift, and finish one ticket completely.' : r.closed < r.expected ? `You closed ${r.closed}. A full result needs ${r.expected}, so aim to finish more tickets.` : r.triage < 70 ? 'Read every waiting ticket before you take one.' : paceOf(s) !== 'open' && r.sla < 70 ? 'Your order was good. Reply to each user sooner, before you start work.' : r.quality < 75 ? 'You kept up well. Now slow down on evidence and notes.' : 'A solid shift. Try a longer one, or add tier 2 tickets.'}</p>{endedEarly(s) && <p className="muted">You ended this shift early, so it doesn't count toward your roadmap.</p>}</div>
         <div className="meters"><Meter label="Quality of closed tickets" value={r.quality} />{paceOf(s) !== 'open' && <Meter label="Time targets" value={r.sla} />}<Meter label="Order of work" value={r.triage} /></div></section>
       {r.inversions.length > 0 && <section className="panel"><h2>Order of work</h2><ul>{r.inversions.map((i, n) => <li key={n}>You took "{name(i.took)}" while "{name(i.over)}" was waiting with a higher priority.</li>)}</ul></section>}
       <section className="narrowable"><h2>Tickets</h2>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-        <div className="scroll" role="region" aria-label="Tickets in this shift" tabIndex={0}><table className="rowy"><thead><tr><th scope="col">Ticket</th><th scope="col">Expected priority</th><th scope="col">Pick-up</th><th scope="col">Resolution</th><th scope="col">Score</th></tr></thead>
-          <tbody>{r.results.map((x) => { const t = work.tickets[ticketKey(x.ticket.id, true)]; return <tr key={x.ticket.id}><th scope="row">{t?.s.outcome ? <a href={`#/shift/${x.ticket.id}/debrief`}>{name(x.ticket.id)}</a> : <a href={`#/ticket/${x.ticket.id}`}>{name(x.ticket.id)}</a>}<br /><span className="muted">{scenarioById(x.ticket.id)?.priorityWhy}</span></th><td data-label="Expected priority"><Prio p={x.priority} /></td><td data-label="Pick-up">{mark(x.responded)}</td><td data-label="Resolution">{mark(x.resolved)}</td><td data-label="Score">{x.ticket.score !== undefined ? `${x.ticket.score}%` : 'Not closed'}</td></tr> })}</tbody></table></div>
-        <p className="muted">Open a closed ticket to answer its check question and read the debrief. That is what counts toward your skills.</p></section>
+        <div className="scroll" role="region" aria-label="Tickets in this shift" tabIndex={0}><table className="rowy"><thead><tr><th scope="col">Ticket</th><th scope="col">Expected priority</th><th scope="col">First reply</th><th scope="col">Resolution</th><th scope="col">Score</th></tr></thead>
+          <tbody>{r.results.map((x) => { const t = work.tickets[ticketKey(x.ticket.id, true)]; return <tr key={x.ticket.id}><th scope="row">{t?.s.outcome ? <a href={`#/shift/${x.ticket.id}/debrief`}>{name(x.ticket.id)}</a> : <a href={`#/ticket/${x.ticket.id}`}>{name(x.ticket.id)}</a>}<br /><span className="muted">{scenarioById(x.ticket.id)?.priorityWhy}</span></th><td data-label="Expected priority"><Prio p={x.priority} /></td><td data-label="First reply">{mark(x.responded)}</td><td data-label="Resolution">{mark(x.resolved)}</td><td data-label="Score">{x.ticket.score !== undefined ? `${x.ticket.score}%` : 'Not closed'}</td></tr> })}</tbody></table></div>
+        <p className="muted">Open a closed ticket to answer its check question and read the debrief. Questions you leave open move to your review, and those tickets count as unproven.</p></section>
       <div className="row"><button className="btn primary" onClick={clearShift}>Plan another shift</button><a className="btn" href="#/">Service desk</a></div>
     </div>
   )

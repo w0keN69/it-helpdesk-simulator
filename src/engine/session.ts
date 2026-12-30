@@ -68,9 +68,10 @@ export function matches(tag: string, pattern: string): boolean {
 export const seen = (s: Session, patterns: string[], when: 'any' | 'before' | 'after' = 'any'): boolean =>
   s.obs.some((o) => (when === 'any' || (when === 'after') === o.fixed) && patterns.some((p) => matches(o.tag, p)))
 
+/** Share of the evidence that the learner had before the fix. Facts found afterwards can't have led to it. */
 export function coverage(sc: Scenario, s: Session): number {
   const total = sc.evidence.reduce((n, e) => n + (e.w ?? 1), 0)
-  return sc.evidence.filter((e) => seen(s, e.any)).reduce((n, e) => n + (e.w ?? 1), 0) / total
+  return sc.evidence.filter((e) => seen(s, e.any, 'before')).reduce((n, e) => n + (e.w ?? 1), 0) / total
 }
 
 export function startSession(sc: Scenario, mode: Mode): Session {
@@ -95,6 +96,14 @@ export function questionsFor(sc: Scenario): AskOption[] {
   ]
 }
 
+/** True if the text asks for a password. Advice such as "never send me your password" is not a request, and neither is "did your password expire?". */
+export const asksForPassword = (text: string): boolean => {
+  if (/\b(never|don'?t|do not|not|without|won'?t|no need)\b[^.?!]{0,40}\b(tell|give|send|share|need|ask|want)\b/i.test(text)) return false
+  return /\b(what('?s| is| was)|tell|give|send|share|need|may i have|can i (have|get)|let me have|i want)\b[^.?!]{0,30}\b(your|ur|the) (current |old |new |windows |login )?pass(word|code)\b\s*($|[?.!,]|so\b|to\b|please\b|and\b|for\b|now\b|here\b|by\b|over\b)/i.test(text)
+}
+/** Asking who someone is needs a clear request. A stray "check" or "number" in another question is not a check of identity. */
+const ASKS_IDENTITY = /\b(identity|(employee|staff) (number|no|id)|call(ing)? you back|verify (you|who|it'?s you|that it)|who (are you|am i (speaking|talking)|you are))\b/i
+
 /** Deterministic free-text matching: the best keyword overlap above a small threshold. */
 export function matchQuestion(sc: Scenario, text: string): string | null {
   const t = new Set(words(text))
@@ -102,6 +111,7 @@ export function matchQuestion(sc: Scenario, text: string): string | null {
   let best: { id: string; score: number } | null = null
   for (const q of questionsFor(sc)) {
     const kw = new Set(words(q.kw)); const ask = new Set(words(q.ask))
+    if (q.id === 'verify' && !ASKS_IDENTITY.test(text)) continue
     let score = 0
     for (const x of t) score += kw.has(x) ? 2 : ask.has(x) ? 1 : 0
     if (score >= 2 && (!best || score > best.score)) best = { id: q.id, score }
@@ -170,12 +180,10 @@ export function step(sc: Scenario, prev: Session, st: Step): Session {
       break
     }
     case 'askText': {
-      const id = matchQuestion(sc, st.text)
-      if (id === 'confirm') return step(sc, { ...prev, chat: [...prev.chat, { from: 'tech', text: st.text.slice(0, 500) }] }, { k: 'confirm' })
-      if (id) return step(sc, { ...prev, chat: [...prev.chat, { from: 'tech', text: st.text.slice(0, 500) }] }, { k: 'ask', id: `~${id}` })
-      say('tech', st.text.slice(0, 500))
-      if (/password/i.test(st.text) && /\b(tell|give|send|what|share)\b/i.test(st.text)) { tags.push('say:askpw'); say('user', SAY.askpw.reply) }
-      else say('user', 'Sorry, I\'m not sure how to answer that. Can you ask it another way?')
+      if (asksForPassword(st.text)) { say('tech', st.text.slice(0, 500)); say('user', SAY.askpw.reply); tags.push('say:askpw'); break }
+      const id = matchQuestion(sc, st.text); const heard = { ...prev, chat: [...prev.chat, { from: 'tech' as const, text: st.text.slice(0, 500) }] }
+      if (id) return step(sc, heard, id === 'confirm' ? { k: 'confirm' } : { k: 'ask', id: `~${id}` })
+      say('tech', st.text.slice(0, 500)); say('user', 'Sorry, I\'m not sure how to answer that. Can you ask it another way?')
       break
     }
     case 'ask': {

@@ -1,5 +1,6 @@
 import type { Scenario } from './types'
 import { coverage, matches, type Session } from './session'
+import { test } from './state'
 
 // The seven-step framework as progress. Every step is derived from what the learner did, never from
 // whether it was right, so the case file can be shown in every mode without giving anything away.
@@ -27,21 +28,23 @@ export function coach(sc: Scenario, s: Session): Coaching {
   const after = fixLog < 0 ? [] : s.log.slice(fixLog + 1)
   const tested = after.some((l) => l.text.startsWith('Tested') || l.text.startsWith('Ran ') || l.text.startsWith('Opened'))
   const confirmed = after.some((l) => l.text.startsWith('User '))
+  // Some tickets belong to another team. Once that is established, the next step is the hand-over, not a change.
+  const handover = sc.escalate?.mode === 'required' && Boolean(s.theories.at(-1)?.ok) && coverage(sc, s) >= 0.5 && test(s.world, sc.escalate.when)
   const theoryAt = s.log.findIndex((l) => l.kind === 'theory')
   const done: Record<StepId, boolean> = {
     identify: greeted && questions >= 1,
     gather: questions >= 2 && looks >= 2,
     theory: s.theories.length > 0,
     test: s.theories.length > 0 && (looks >= 3 || s.log.slice(theoryAt + 1).some((l) => l.kind === 'look')),
-    fix: s.changes.length > 0,
-    verify: s.changes.length > 0 && tested && confirmed,
+    fix: s.changes.length > 0 || handover,
+    verify: (s.changes.length > 0 && tested && confirmed) || handover,
     document: s.outcome !== null,
   }
   const now = STEPS.find((x) => !done[x.id])?.id ?? 'document'
-  return { done, now, tip: tip(sc, s, { greeted, questions, looks, confirmed, tested, now }) }
+  return { done, now, tip: tip(sc, s, { greeted, questions, looks, confirmed, tested, now, handover }) }
 }
 
-function tip(sc: Scenario, s: Session, c: { greeted: boolean; questions: number; looks: number; confirmed: boolean; tested: boolean; now: StepId }): string {
+function tip(sc: Scenario, s: Session, c: { greeted: boolean; questions: number; looks: number; confirmed: boolean; tested: boolean; now: StepId; handover: boolean }): string {
   if (s.outcome) return 'Ticket closed. The debrief shows what you did well, and what to change next time.'
   const last = s.log.at(-1)
   if (last?.text.startsWith('User says')) return 'The user still has the problem. Undo a change that didn\'t help, and look for the fact that your theory doesn\'t explain.'
@@ -53,6 +56,7 @@ function tip(sc: Scenario, s: Session, c: { greeted: boolean; questions: number;
   if (!s.theories.length) return coverage(sc, s) < 0.5 ? 'You have some facts, but they still allow several explanations. Which check would rule one of them out?' : 'You have enough to form a theory. Record it, and say how sure you are.'
   const t = s.theories.at(-1)
   if (t && !t.ok) return 'That theory doesn\'t explain everything. Read the feedback, then look for a check that proves or disproves it.'
+  if (c.handover) return any(s, 'say:explain') || any(s, 'say:update') ? 'You know the cause, and it isn\'t yours to fix. Set the priority, write the note, and hand the ticket to the team that owns the failing part.' : 'You know the cause, and another team has to fix it. Tell the user that, and what happens next.'
   if (!s.changes.length) return sc.escalate?.mode === 'required' ? 'The cause fits. Before you change anything, ask yourself who owns the failing part.' : 'The theory fits. Make the smallest change that would fix it.'
   if (!c.tested) return 'A change isn\'t a fix until a test passes. Repeat the check that failed earlier.'
   if (!any(s, 'say:explain')) return 'Tell the user in plain language what happened.'

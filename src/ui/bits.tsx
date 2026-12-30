@@ -77,7 +77,8 @@ export const ago = (t: number, now: number): string => {
 export const mins = (s: number): string => (s < 60 ? 'under a minute' : `${Math.round(s / 60)} min`)
 export const UNDERSTANDING = {
   solid: { label: 'Solid', tone: 'ok' as Tone, about: 'You had the evidence before you named the cause.' },
-  partial: { label: 'Partial', tone: 'warn' as Tone, about: 'You got there, but part of the reasoning was missing.' },
+  partial: { label: 'Partial', tone: 'warn' as Tone, about: 'You got there, but part of the reasoning was missing or you weren\'t sure.' },
   lucky: { label: 'Lucky', tone: 'bad' as Tone, about: 'Your answer was right, but you hadn\'t collected the evidence for it.' },
+  missed: { label: 'Missing', tone: 'bad' as Tone, about: 'You closed the ticket with the wrong cause, so the problem can come back.' },
 }
 export const MODE = { guided: 'Guided', practice: 'Independent', shift: 'Mock shift' }

@@ -4,7 +4,7 @@ import { EMPLOYEES } from '../src/content/company'
 import { OBJECTIVES, RESOURCES } from '../src/content/resources'
 import { SKILLS } from '../src/content/skills'
 import { nodesFor, viewFor } from '../src/engine/consoles'
-import { score } from '../src/engine/scoring'
+import { score, understandingOf } from '../src/engine/scoring'
 import { questionsFor, startSession, step } from '../src/engine/session'
 import { close, fullSteps, offers, play } from '../src/engine/solve'
 import { test as cond } from '../src/engine/state'
@@ -108,13 +108,16 @@ describe.each([...SCENARIOS, EXAMPLE].map((s) => [s.id, s] as const))('%s', (_id
   })
 
   it('does not reward guessing', () => {
-    // Right answer and right fix with no investigation or conversation must be visibly weaker.
-    const fixOnly = sc.solution.filter((x) => /^(act|cmd|open)/.test(x))
-    let s = startSession(sc, 'practice')
-    s = step(sc, s, { k: 'theory', cause: sc.causes.find((c) => c.ok)!.id, conf: 1 })
-    s = play(sc, fixOnly)
-    const r = score(sc, { ...s, theories: [{ cause: sc.causes.find((c) => c.ok)!.id, conf: 1, ok: true, coverage: 0 }], outcome: { type: 'resolved', cause: '', note: { symptom: '', cause: '', action: '', verify: '' } } }, false)
-    expect(r.understanding).toBe('lucky')
-    expect(r.total).toBeLessThan(80)
+    // The right cause and the right fix, with no look, no question and no test, closed for real.
+    const right = sc.causes.find((c) => c.ok)!.id
+    let s = step(sc, startSession(sc, 'practice'), { k: 'theory', cause: right, conf: 1 })
+    for (const x of sc.solution.filter((x) => /^(act|cmd|ask workaround|ask auth)/.test(x))) s = step(sc, s, x.startsWith('cmd') ? { k: 'cmd', line: x.slice(4) } : { k: 'act', id: x.slice(4) })
+    expect(score(sc, close(sc, { ...s, isFixed: true }), true).total).toBeLessThan(score(sc, close(sc, play(sc, fullSteps(sc.solution))), true).total - 20)
+    expect(understandingOf(sc, { ...s, outcome: { type: 'resolved', cause: right, note: sc.note } }, false)).toBe('lucky')
+  })
+
+  it('does not give the recall answer away by its length', () => {
+    const right = sc.recall.options[sc.recall.answer].length; const longest = Math.max(...sc.recall.options.filter((_, i) => i !== sc.recall.answer).map((o) => o.length))
+    expect(right, `the right answer has ${right} characters, the longest wrong one ${longest}`).toBeLessThanOrEqual(longest * 1.25)
   })
 })

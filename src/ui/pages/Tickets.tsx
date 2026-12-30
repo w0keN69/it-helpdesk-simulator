@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SCENARIOS } from '../../scenarios'
 import { useApp } from '../../state/store'
+import { bestAttempts, isSound } from '../../learning/progress'
 import { CATEGORIES, SKILLS } from '../../content/skills'
 import { employee } from '../../content/company'
 import { PageTitle, Toned, UNDERSTANDING } from '../bits'
@@ -11,9 +12,7 @@ let saved = { cat: '', tier: '', status: 'all' as Status, q: '' } // Filters sur
 export function Tickets() {
   const { progress } = useApp(); const [f, setF] = useState(saved)
   const set = (d: Partial<typeof saved>) => { saved = { ...f, ...d }; setF(saved) }
-  const best = new Map<string, (typeof progress.attempts)[number]>()
-  for (const a of progress.attempts) { const b = best.get(a.scenarioId); if (!b || a.total > b.total) best.set(a.scenarioId, a) }
-  const isSolid = (id: string) => { const b = best.get(id); return Boolean(b && b.total >= 70 && b.understanding !== 'lucky') }
+  const best = bestAttempts(progress); const isSolid = (id: string) => isSound(best.get(id))
   const q = f.q.trim().toLowerCase()
   const list = [...SCENARIOS].sort((a, b) => a.tier - b.tier || a.difficulty - b.difficulty || a.id.localeCompare(b.id)).filter((s) =>
     (!f.cat || s.category === f.cat) && (!f.tier || String(s.tier) === f.tier) && (f.status === 'all' || (f.status === 'new' ? !best.has(s.id) : f.status === 'solid' ? isSolid(s.id) : best.has(s.id) && !isSolid(s.id)))

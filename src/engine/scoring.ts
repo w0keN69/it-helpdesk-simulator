@@ -1,5 +1,5 @@
 import type { Scenario } from './types'
-import { matches, seen, type Note, type Session } from './session'
+import { coverage, matches, seen, type Note, type Session } from './session'
 import { priorityFor } from './sla'
 
 export type Dim = 'diagnosis' | 'efficiency' | 'communication' | 'security' | 'documentation'
@@ -8,7 +8,7 @@ export const DIMS: { id: Dim; label: string; weight: number }[] = [
   { id: 'security', label: 'Security', weight: 0.2 }, { id: 'documentation', label: 'Documentation', weight: 0.15 },
 ]
 
-export type Understanding = 'solid' | 'partial' | 'lucky'
+export type Understanding = 'solid' | 'partial' | 'lucky' | 'missed'
 export interface Line { text: string; got: number; of: number }
 export interface Score { total: number; dims: Record<Dim, { score: number; lines: Line[] }>; understanding: Understanding }
 
@@ -24,6 +24,10 @@ export function scoreNoteField(text: string, keywords: string): { length: boolea
   return { length: wordsN >= 4, fact: groups.length ? hit / groups.length : 1 }
 }
 
+/** Finds a password written out in a note, such as "temporary password Welcome123", but not "his password was 90 days old". */
+export const leaksPassword = (text: string): boolean =>
+  [...text.matchAll(/\bpass(?:word|code)\b((?:\s*(?:is|was|to|set|reset|changed|now|of|:|=|-|["'(]))*)\s*([^\s"'),;]+)/gi)].some(([, , t]) => /^\d{6,}$/.test(t) || (t.length >= 6 && /\d/.test(t) && /[a-z]/i.test(t) && !/^\d+-?(days?|hours?|minutes?|months?|times?)$/i.test(t)))
+
 export function score(sc: Scenario, s: Session, recallRight?: boolean): Score {
   // Diagnosis
   const dg: Line[] = []
@@ -36,10 +40,11 @@ export function score(sc: Scenario, s: Session, recallRight?: boolean): Score {
   }
   const rightAt = s.theories.findIndex((t) => t.ok)
   const finalOk = sc.causes.find((c) => c.id === s.outcome?.cause)?.ok ?? false
-  let th = rightAt === 0 ? 35 : rightAt === 1 ? 24 : rightAt >= 2 ? 14 : finalOk ? 28 : 0
+  // The cause on the closed ticket counts. A right theory that was given up again is worth a little, not everything.
+  let th = !finalOk ? (rightAt >= 0 ? 8 : 0) : rightAt === 0 ? 35 : rightAt === 1 ? 24 : rightAt >= 2 ? 14 : 28
   const overconfident = s.theories.filter((t) => !t.ok && t.conf === 3).length
   th = Math.max(0, th - overconfident * 4)
-  dg.push({ text: rightAt === 0 ? 'Named the root cause first time' : rightAt > 0 ? `Reached the root cause on theory ${rightAt + 1}` : finalOk ? 'Named the root cause when closing' : 'Did not identify the root cause', got: th, of: 35 })
+  dg.push({ text: !finalOk ? (rightAt >= 0 ? 'Had the right theory, but closed the ticket with another cause' : 'Did not identify the root cause') : rightAt === 0 ? 'Named the root cause first time' : rightAt > 0 ? `Reached the root cause on theory ${rightAt + 1}` : 'Named the root cause when closing', got: th, of: 35 })
   if (overconfident) dg.push({ text: `Marked ${overconfident} wrong ${overconfident === 1 ? 'theory' : 'theories'} as "certain"`, got: 0, of: 0 })
   const vOk = sc.verify.filter((v) => s.obs.some((o) => o.fixed && v.any.some((p) => matches(o.tag, p)))).length
   const vPts = sc.verify.length ? (vOk / sc.verify.length) * 15 : 15
@@ -75,7 +80,7 @@ export function score(sc: Scenario, s: Session, recallRight?: boolean): Score {
   let sec = 100
   for (const v of s.violations.filter((x) => x.dim === 'security')) { sec -= v.pts; se.push({ text: v.why, got: -v.pts, of: 0 }) }
   const note = s.outcome?.note ?? { symptom: '', cause: '', action: '', verify: '' }
-  if (/passw(or)?d\s*(is|was|:|=|set to)\s*["']?\S*[\d!@#$%]\S*/i.test(Object.values(note).join(' '))) { sec -= 25; se.push({ text: 'You wrote a password in the ticket. Tickets are widely readable and kept for years.', got: -25, of: 0 }) }
+  if (Object.values(note).some(leaksPassword)) { sec -= 25; se.push({ text: 'You wrote a password in the ticket. Tickets are widely readable and kept for years.', got: -25, of: 0 }) }
   if (!se.length) se.push({ text: 'No unsafe actions', got: 100, of: 100 })
 
   // Documentation
@@ -99,15 +104,13 @@ export function score(sc: Scenario, s: Session, recallRight?: boolean): Score {
 }
 
 /**
- * Separates knowing from guessing. A right answer reached without evidence, or marked as a guess,
- * counts as lucky even though the ticket was closed.
+ * Separates knowing from guessing. "missed": the ticket was closed with the wrong cause. "lucky": the cause was right,
+ * but most of the evidence was missing when it was named. Only facts found before the fix count as evidence.
  */
 export function understandingOf(sc: Scenario, s: Session, recallRight?: boolean): Understanding {
+  if (!sc.causes.find((c) => c.id === s.outcome?.cause)?.ok) return 'missed'
   const right = s.theories.find((t) => t.ok)
-  const finalOk = sc.causes.find((c) => c.id === s.outcome?.cause)?.ok ?? false
-  if (!right && !finalOk) return 'partial'
-  const cov = right?.coverage ?? sc.evidence.filter((e) => seen(s, e.any, 'before')).length / sc.evidence.length
-  if (cov < 0.5 || right?.conf === 1) return recallRight ? 'partial' : 'lucky'
-  if (recallRight === false) return 'partial'
+  if ((right?.coverage ?? coverage(sc, s)) < 0.5) return recallRight ? 'partial' : 'lucky'
+  if (recallRight === false || right?.conf === 1) return 'partial'
   return s.theories.filter((t) => !t.ok).length >= 2 || s.hints >= 3 ? 'partial' : 'solid'
 }

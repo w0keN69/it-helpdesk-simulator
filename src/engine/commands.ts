@@ -1,6 +1,6 @@
 import type { Adapter, World } from './baseWorld'
 import type { CustomCommand, Impact } from './types'
-import { isApipa, isIp, prefixLen, primary, reach, renewLease, resolveName, segment, vpnUp, own } from './network'
+import { hostKey, isApipa, isIp, prefixLen, primary, reach, renewLease, resolveName, segment, vpnUp, own } from './network'
 import { fill, patch, test } from './state'
 import { runAction } from './actions'
 
@@ -34,11 +34,14 @@ function ipconfig(w: World, all: boolean): string {
   return out.join('\n')
 }
 
+/** The first argument that is neither an option nor the value of one, as in "ping -n 1 fs01" or "tracert /h 5 intranet". */
+const targetOf = (args: string[], withValue: RegExp): string | undefined => args.find((x, i) => !/^[-/]/.test(x) && !withValue.test(args[i - 1] ?? ''))
+
 function ping(w: World, args: string[]): CmdResult {
-  const target = args.find((x, i) => !x.startsWith('-') && !x.startsWith('/') && !/^-[nlwi]$/.test(args[i - 1] ?? ''))
+  const target = targetOf(args, /^[-/][nlwirvks]$/)
   if (!target) return { out: '\nUsage: ping [-t] [-n count] target_name', obs: [], impact: 0, ok: false }
   const r = reach(w, target)
-  const name = r.host ? Object.keys(w.net.hosts).find((k) => w.net.hosts[k] === r.host) : undefined
+  const name = hostKey(w, r.host)
   const tag = (ok: boolean) => [`ping:${target}:${ok ? 'ok' : 'fail'}`, ...(name && name !== target ? [`ping:${name}:${ok ? 'ok' : 'fail'}`] : [])]
   if (r.resolve && !r.resolve.ok) return { out: `Ping request could not find host ${target}. Please check the name and try again.`, obs: [`ping:${target}:fail`, 'ping:noname'], impact: 0, ok: false }
   const head = `\nPinging ${r.resolve ? `${r.resolve.fqdn} [${r.ip}]` : r.ip} with 32 bytes of data:`
@@ -59,7 +62,7 @@ function ping(w: World, args: string[]): CmdResult {
 }
 
 function tracert(w: World, args: string[]): CmdResult {
-  const target = args.find((x) => !x.startsWith('-') && !x.startsWith('/'))
+  const target = targetOf(args, /^[-/][hwj]$/)
   if (!target) return { out: '\nUsage: tracert [-d] [-h maximum_hops] target_name', obs: [], impact: 0, ok: false }
   const r = reach(w, target)
   if (r.resolve && !r.resolve.ok) return { out: `Unable to resolve target system name ${target}.`, obs: [`trace:${target}:fail`], impact: 0, ok: false }
@@ -88,7 +91,7 @@ function nslookup(w: World, args: string[]): CmdResult {
   if (!name) return { out: `Default ${head}`, obs: ['nslookup'], impact: 0, ok: true }
   // nslookup asks one server directly and ignores the hosts file and client cache.
   const r = resolveName(w, name, { server: srv, skipLocal: true })
-  const key = Object.keys(w.net.hosts).find((k) => w.net.hosts[k].fqdn === r.fqdn) ?? name
+  const key = Object.keys(w.net.hosts).find((k) => w.net.hosts[k].fqdn === r.fqdn) ?? (r.ok ? 'web' : name)
   const obs = [`nslookup:${key}:${r.ok ? 'ok' : 'fail'}`, ...(server ? [`nslookup:${key}:via:${srv}`] : [])]
   if (r.why === 'no-server') return { out: `DNS request timed out.\n    timeout was 2 seconds.\n${head}\nDNS request timed out.\n    timeout was 2 seconds.\n*** Request to UnKnown timed-out`, obs, impact: 0, ok: false }
   if (!r.ok) return { out: `${head}\n*** ${known?.fqdn ?? 'UnKnown'} can't find ${name}: Non-existent domain`, obs, impact: 0, ok: false }
@@ -101,7 +104,7 @@ const HELP = `Commands available in this simulated prompt:
               nslookup   arp -a   route print   netstat   Test-NetConnection <host> [-Port n]
               netsh wlan show interfaces   netsh winhttp show proxy   type hosts
   System      systeminfo   hostname   whoami [/groups]   tasklist   taskkill /im <name> /f
-              sc query <service>   net start|stop <service>   sfc /scannow
+              sc query|qc|start|stop <service>   net start|stop <service>   sfc /scannow
               dism /online /cleanup-image /restorehealth   chkdsk   shutdown /r   logoff
   Domain      gpresult /r   gpupdate /force   net user <name> /domain   net use
               klist   w32tm /query /status   w32tm /resync   dsregcmd /status
@@ -109,6 +112,9 @@ const HELP = `Commands available in this simulated prompt:
   Other       cls   help
 
 Use the up and down arrow keys for command history.`
+
+/** Real commands that are not simulated. Saying "not recognized" about them would teach something false. */
+const REAL = new Set('assoc attrib bcdedit cd certutil cipher cleanmgr cmdkey control copy curl date defrag del dir diskpart driverquery echo eventvwr find findstr format get-childitem get-eventlog get-winevent gpedit.msc icacls lusrmgr.msc manage-bde md mkdir move msconfig msinfo32 mstsc nbtstat ncpa.cpl netdom nltest path perfmon pnputil powercfg powershell query quser reg regedit ren resmon robocopy runas set services.msc set-service ssh start start-service stop-service takeown taskmgr telnet time tree wevtutil winget wmic xcopy'.split(' '))
 
 export function runCommand(w: World, line: string, custom: CustomCommand[] = []): CmdResult {
   const n = normalise(line)
@@ -175,7 +181,7 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
         const a = w.pc.adapters.wifi
         return done(rest.includes('networks') ? Object.entries(w.net.ssids).map(([k, s]) => `SSID : ${k}\n    Signal : ${s.signal}%\n    Notes  : ${s.note}`).join('\n\n') : a.enabled && a.link ? `    Name          : Wi-Fi\n    State         : connected\n    SSID          : ${a.ssid}\n    Signal        : ${a.signal}%\n    Receive rate  : ${a.speed}` : `    Name          : Wi-Fi\n    State         : disconnected\n    Radio status  : Hardware On, Software ${a.enabled ? 'On' : 'Off'}`, ['wlan'])
       }
-      if (rest === 'winhttp show proxy' || rest.includes('proxy')) return done(w.pc.proxy.on ? `Current proxy settings:\n\n    Proxy Server(s) :  ${w.pc.proxy.server}\n    Bypass List     :  (none)` : 'Current proxy settings:\n\n    Direct access (no proxy server).', ['proxy'])
+      if (rest === 'winhttp show proxy' || rest.includes('proxy')) return done('Current WinHTTP proxy settings:\n\n    Direct access (no proxy server).\n\nNote: this is the proxy for system services. Browsers use the one in Settings > Network & internet > Proxy.')
       if (rest === 'winsock reset' || rest === 'int ip reset') { w.pc.pendingReboot = true; return done('Successfully reset. You must restart the computer in order to complete the reset.', [], 2) }
       const dns = /^(?:interface|int) (?:ip|ipv4) set (dns|dnsservers|address) (?:name=)?"?(ethernet|wi-fi)"? (?:source=)?dhcp$/.exec(rest)
       if (dns) return act(`${dns[1] === 'address' ? 'net.dhcp' : 'net.dnsauto'}:${dns[2] === 'wi-fi' ? 'wifi' : 'eth'}`)
@@ -206,16 +212,24 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
       }
       return done('The syntax of this command is: net [ start | stop | user | use ]', [], 0, false)
     }
-    case 'sc': case 'get-service': {
-      const k = findSvc((cmd === 'sc' ? args.slice(1) : args).join(' '))
-      if (!k) return done(cmd === 'sc' ? '[SC] EnumQueryServicesStatus:OpenService FAILED 1060: The specified service does not exist as an installed service.' : Object.entries(w.pc.services).map(([key, s]) => `${s.status.padEnd(9)}${key.padEnd(20)}${s.label}`).join('\n'), ['services'])
+    case 'get-service': {
+      const k = findSvc(args.filter((a) => !a.startsWith('-')).join(' ')); const list = Object.entries(w.pc.services).filter(([key]) => !k || key === k)
+      if (args.length && !k) return done(`Get-Service : Cannot find any service with service name '${args.join(' ')}'.`, [], 0, false)
+      return done(['Status    Name                DisplayName', '------    ----                -----------', ...list.map(([key, s]) => `${s.status.padEnd(10)}${key.padEnd(20)}${s.label}`)].join('\n'), ['services', ...(k ? [`svc:${k}`] : [])])
+    }
+    case 'sc': {
+      const [verb, ...name] = args; const k = findSvc(name.join(' ').replace(/"/g, ''))
+      if (!['query', 'queryex', 'qc', 'start', 'stop'].includes(verb)) return done('Usage: sc [query | qc | start | stop] <service>', [], 0, false)
+      if (!k) return done(name.length ? `[SC] ${verb === 'query' ? 'EnumQueryServicesStatus:' : ''}OpenService FAILED 1060:\n\nThe specified service does not exist as an installed service.` : Object.entries(w.pc.services).filter(([, s]) => s.status === 'Running').map(([key, s]) => `SERVICE_NAME: ${key}\nDISPLAY_NAME: ${s.label}\n        STATE              : 4  RUNNING\n`).join('\n'), name.length ? [] : ['services'], 0, !name.length)
+      if (verb === 'start' || verb === 'stop') return act(`svc.${verb}:${k}`)
       const s = w.pc.services[k]
-      return done(`SERVICE_NAME: ${k}\n        DISPLAY_NAME       : ${s.label}\n        STATE              : ${s.status === 'Running' ? '4  RUNNING' : '1  STOPPED'}\n        START_TYPE         : ${s.startup}`, ['services', `svc:${k}`])
+      const kind = s.startup === 'Automatic' ? '2   AUTO_START' : s.startup === 'Disabled' ? '4   DISABLED' : '3   DEMAND_START'
+      return done(verb === 'qc' ? `[SC] QueryServiceConfig SUCCESS\n\nSERVICE_NAME: ${k}\n        START_TYPE         : ${kind}\n        DISPLAY_NAME       : ${s.label}` : `SERVICE_NAME: ${k}\n        STATE              : ${s.status === 'Running' ? '4  RUNNING' : '1  STOPPED'}\n\nTo see how it starts, use: sc qc ${k}`, ['services', `svc:${k}`])
     }
     case 'restart-service': { const k = findSvc(args.filter((a) => !a.startsWith('-')).join(' ')); return k ? act(`svc.restart:${k}`) : done('Cannot find any service with that name.', [], 0, false) }
     case 'tasklist': case 'get-process': return done(`Image Name                     Mem Usage   CPU\n========================= ============ ======\n${Object.values(w.pc.procs).map((p) => `${p.name.padEnd(26)}${`${p.mem} MB`.padStart(11)}${`${p.cpu}%`.padStart(7)}`).join('\n')}`, ['tasks'])
     case 'taskkill': { const im = /\/im (\S+)/.exec(n)?.[1]; const k = Object.keys(w.pc.procs).find((p) => w.pc.procs[p].name.toLowerCase() === im); return k ? act(`proc.end:${k}`) : done(`ERROR: The process "${im ?? ''}" not found.`, [], 0, false) }
-    case 'systeminfo': return done([`Host Name:                 ${w.pc.host}`, `OS Name:                   Microsoft ${w.pc.os}`, `System Type:               x64-based PC`, `System Up Time:            ${w.pc.uptimeDays} days`, `Total Physical Memory:     ${w.pc.ram} MB`, `Domain:                    ${w.pc.joined ? DOMAIN : 'WORKGROUP'}`, `Logon Server:              \\\\DC01`, `Time Zone:                 (${w.pc.time.zone})`].join('\n'), ['sysinfo'])
+    case 'systeminfo': return done([`Host Name:                 ${w.pc.host}`, `OS Name:                   Microsoft ${w.pc.os}`, `System Type:               x64-based PC`, `System Boot Time:          ${w.pc.uptimeDays === 0 ? 'Today' : `${w.pc.uptimeDays} days ago`}`, `Total Physical Memory:     ${w.pc.ram} MB`, `Domain:                    ${w.pc.joined ? DOMAIN : 'WORKGROUP'}`, `Logon Server:              \\\\DC01`, `Time Zone:                 (${w.pc.time.zone})`].join('\n'), ['sysinfo'])
     case 'ver': case 'winver': return done(`Microsoft ${w.pc.os}`)
     case 'sfc': {
       if (args[0] !== '/scannow') return done('Usage: SFC [/SCANNOW] [/VERIFYONLY]', [], 0, false)
@@ -263,11 +277,12 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
       const port = Number(/-port (\d+)/.exec(n)?.[1] ?? 0)
       const r = reach(w, t)
       const open = r.ok && Boolean(port) && (r.host?.ports.includes(port) ?? false)
-      const key = r.host ? Object.keys(w.net.hosts).find((k) => w.net.hosts[k] === r.host) : t
+      const key = hostKey(w, r.host) ?? t
       return done(`ComputerName     : ${t}\nRemoteAddress    : ${r.ip || '(name resolution failed)'}\n${port ? `RemotePort       : ${port}\nTcpTestSucceeded : ${open ? 'True' : 'False'}` : `PingSucceeded    : ${r.ok && r.host?.icmp !== false ? 'True' : 'False'}`}`, [`tnc:${key}${port ? `:${port}` : ''}:${(port ? open : r.ok) ? 'ok' : 'fail'}`], 0, port ? open : r.ok)
     }
     case 'exit': return done('This prompt stays open for the whole ticket.')
     default:
+      if (REAL.has(cmd)) return done(`'${cmd}' is a real Windows command, but this simulator doesn't include it. Type help to see what you can use.`, [], 0, false)
       return done(`'${line.trim().split(/\s+/)[0]}' is not recognized as an internal or external command,\noperable program or batch file. Type help to see what this prompt supports.`, [], 0, false)
   }
 }

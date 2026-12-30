@@ -49,11 +49,18 @@ export function primary(w: World): Adapter | undefined {
 
 const SEG_GATEWAY: Record<string, string> = { office: '10.20.10.1', guest: '10.50.0.1', home: '192.168.1.1' }
 
+/** Any other public name leads to one fictional web server, so that "ping google.com" says what it would say on a real desk. */
+const PUBLIC_NAME = /^([a-z0-9-]+\.)+(com|org|net|io|gov|edu|info|co\.za|org\.za|gov\.za|ac\.za|co\.uk)$/
+const PUBLIC_IP = '203.0.113.200'
+const publicHost = (w: World, name: string): HostRec => ({ fqdn: name, ip: PUBLIC_IP, dnsIp: PUBLIC_IP, up: w.net.hosts.web.up, icmp: true, ports: [80, 443], zone: 'internet' })
+/** The short key of a host. Other public names count as "web", because they prove the same thing. */
+export const hostKey = (w: World, h: HostRec | undefined): string | undefined => (h ? Object.keys(w.net.hosts).find((k) => w.net.hosts[k] === h) ?? (h.ip === PUBLIC_IP ? 'web' : undefined) : undefined)
+
 const findHost = (w: World, target: string): HostRec | undefined => {
   const t = target.toLowerCase()
-  const byKey = w.net.hosts[t]
+  const byKey = own(w.net.hosts, t)
   if (byKey) return byKey
-  return Object.values(w.net.hosts).find((h) => h.fqdn === t || h.ip === t || h.fqdn.split('.')[0] === t)
+  return Object.values(w.net.hosts).find((h) => h.fqdn === t || h.ip === t || h.fqdn.split('.')[0] === t) ?? (PUBLIC_NAME.test(t) ? publicHost(w, t) : undefined)
 }
 
 /** Reachability of an IP address from the user's PC. */
@@ -64,7 +71,7 @@ export function reachIp(w: World, ip: string): Reach {
   if (!a.ip) return { ok: false, why: 'no-ip', via: a, ip }
   if (ip === a.ip) return { ok: true, why: 'ok', via: a, ip }
   const seg = segment(w, a)
-  const host = Object.values(w.net.hosts).find((h) => h.ip === ip)
+  const host = Object.values(w.net.hosts).find((h) => h.ip === ip) ?? (ip === PUBLIC_IP ? publicHost(w, 'web') : undefined)
   const isGw = ip === SEG_GATEWAY[seg]
 
   if (vpnUp(w) && host?.zone === 'corp') return host.up ? { ok: true, why: 'ok', via: w.pc.adapters.vpn, host, ip } : { ok: false, why: 'host-down', ip, host }

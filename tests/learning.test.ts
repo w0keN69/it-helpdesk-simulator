@@ -12,7 +12,7 @@ import { RESOURCES } from '../src/content/resources'
 import { CATEGORIES, SKILLS } from '../src/content/skills'
 import { roadmap, STAGES } from '../src/content/roadmap'
 import { walkthrough } from '../src/engine/walkthrough'
-import { emptyDraft, readWork } from '../src/state/store'
+import { emptyDraft, formOf, readWork } from '../src/state/store'
 import type { Scenario, SkillId } from '../src/engine/types'
 
 const NOW = new Date(2027, 0, 15, 10).getTime()
@@ -103,11 +103,12 @@ describe('mock shift', () => {
   const p1 = SCENARIOS.find((s) => prio(s) === 1) as Scenario; const p4 = SCENARIOS.find((s) => prio(s) === 4) as Scenario
   const base = (t: Shift['tickets'], elapsed: number): Shift => ({ v: 1, seed: 1, length: 15, level: 'mixed', elapsed, tickets: t, ended: true })
   it('rewards picking up the critical ticket first', () => {
-    const right = scoreShift(base([{ id: p4.id, arrives: 0, taken: 300, closed: 500, score: 90 }, { id: p1.id, arrives: 0, taken: 30, closed: 290, score: 90 }], 500), scenarioById)
-    const wrong = scoreShift(base([{ id: p4.id, arrives: 0, taken: 10, closed: 300, score: 90 }, { id: p1.id, arrives: 0, taken: 310, closed: 600, score: 90 }], 600), scenarioById)
+    const right = scoreShift(base([{ id: p4.id, arrives: 0, taken: 300, replied: 305, closed: 500, score: 90 }, { id: p1.id, arrives: 0, taken: 30, replied: 40, closed: 290, score: 90 }], 500), scenarioById)
+    const wrong = scoreShift(base([{ id: p4.id, arrives: 0, taken: 10, replied: 15, closed: 300, score: 90 }, { id: p1.id, arrives: 0, taken: 310, replied: 320, closed: 600, score: 90 }], 600), scenarioById)
     expect(right).toMatchObject({ triage: 100, sla: 100, score: 95 }); expect(wrong.triage).toBe(0); expect(wrong.inversions).toEqual([{ took: p4.id, over: p1.id }]); expect(wrong.sla).toBeLessThan(100)
   })
-  it('does not punish a ticket that was handed over in time', () => { const r = scoreShift(base([{ id: p1.id, arrives: 0, taken: 5, closed: 300, score: 80 }, { id: p4.id, arrives: 250 }], 310), scenarioById); expect(r.sla).toBe(100) })
+  it('does not punish a ticket that was handed over in time', () => { const r = scoreShift(base([{ id: p1.id, arrives: 0, taken: 5, replied: 10, closed: 300, score: 80 }, { id: p4.id, arrives: 250 }], 310), scenarioById); expect(r.sla).toBe(100) })
+  it('misses the response target when the ticket was opened in time but nobody replied', () => { const r = scoreShift(base([{ id: p1.id, arrives: 0, taken: 5, replied: 200, closed: 300, score: 80 }], 310), scenarioById); expect(r.results[0].responded).toBe('missed'); expect(r.sla).toBe(50) })
   it('scores an idle shift as zero', () => expect(scoreShift(base([{ id: p1.id, arrives: 0 }], 900), scenarioById).score).toBe(0))
   it('runs its clock and ends on time', () => { expect(simClock(0)).toBe('08:00'); expect(simClock(360)).toBe('09:00'); expect(targets(1)).toEqual({ respond: 90, resolve: 720 }); const s = base([{ id: p1.id, arrives: 20 }], 10); expect(arrived(s)).toEqual([]); expect(isOver({ ...s, ended: false })).toBe(false); expect(isOver({ ...s, ended: false, elapsed: 900 })).toBe(true) })
 })
@@ -128,7 +129,8 @@ describe('content', () => {
 
 describe('saved work', () => {
   it('drops anything it cannot read', () => { for (const raw of [null, '', '{', '[]', '{"v":2}', '{"v":1,"tickets":{"X":{"s":{"v":1,"scenarioId":"NOPE"},"draft":{}},"Y":5}}']) expect(readWork(raw)).toEqual({ v: 1, tickets: {}, shift: null, paused: false }) })
-  it('restores an open ticket', () => { const t = { s: startSession(get('NET-01'), 'guided'), draft: emptyDraft(), page: null, at: 1, recall: null, touched: 1 }; expect(readWork(JSON.stringify({ v: 1, tickets: { 'NET-01': t }, shift: null, paused: false })).tickets['NET-01']).toEqual(JSON.parse(JSON.stringify(t))) })
+  it('restores an open ticket', () => { const t = { s: startSession(get('NET-01'), 'guided'), draft: emptyDraft(), page: null, at: 1, recall: null, touched: 1, form: formOf('NET-01') }; expect(readWork(JSON.stringify({ v: 1, tickets: { 'NET-01': t }, shift: null, paused: false })).tickets['NET-01']).toEqual(JSON.parse(JSON.stringify(t))) })
+  it('drops a ticket that was saved by a version with another world or other causes', () => { const t = { s: startSession(get('NET-01'), 'guided'), draft: emptyDraft(), page: null, at: 1, recall: null, touched: 1, form: 'older' }; expect(readWork(JSON.stringify({ v: 1, tickets: { 'NET-01': t }, shift: null, paused: false })).tickets).toEqual({}); expect(new Set(SCENARIOS.map((s) => formOf(s.id))).size).toBe(SCENARIOS.length) })
 })
 
 describe('walkthrough', () => {

@@ -4,6 +4,7 @@ import type { Step } from '../../engine/session'
 import { discardTicket, dispatch, extendShift, openTicket, pauseShift, setDraft, setPage, ticketKey, tickShift, useApp } from '../../state/store'
 import { go } from '../../state/route'
 import { arrived, secondsLeft, simClock, type Shift } from '../../learning/shift'
+import { TOO_SOON } from '../../learning/progress'
 import { employee } from '../../content/company'
 import { Confirm, focusHeading, MODE, PageTitle } from '../bits'
 import { CaseFile } from './CaseFile'
@@ -42,10 +43,12 @@ export function Workspace({ id, inShift = false }: { id: string; inShift?: boole
   const [zone, setZone] = useState<Zone>('talk'); const [read, setRead] = useState(0); const panes = useRef<HTMLDivElement>(null); const title = useRef<HTMLHeadingElement>(null)
   const inThisShift = inShift && shift !== null && shift.tickets.some((x) => x.id === id)
   useShiftClock(inThisShift && !shift.ended)
-  const done = t?.s.outcome !== null && t !== undefined
+  const done = t !== undefined && t.s.outcome !== null; const answered = done && t.recall !== null
   useEffect(() => { if (title.current) { document.title = `Ticket ${id} | IT Helpdesk Simulator`; focusHeading(title.current) } }, [t === undefined]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (done) go(inShift ? `/shift/${id}/debrief` : `/ticket/${id}/debrief`) }, [done, id, inShift])
-  useEffect(() => { if (inShift && shift?.ended && !done) go('/shift') }, [inShift, shift?.ended, done])
+  // A ticket that was just closed moves on to its debrief. One that was finished earlier shows its start page, not the old solution.
+  const forward = done && (inShift || !answered)
+  useEffect(() => { if (forward) go(inShift ? `/shift/${id}/debrief` : `/ticket/${id}/debrief`, true) }, [forward, id, inShift])
+  useEffect(() => { if (inShift && shift?.ended && !done) go('/shift', true) }, [inShift, shift?.ended, done])
   useEffect(() => {
     if (!t || done) return
     const i = setInterval(() => { if (document.visibilityState === 'visible') dispatch(key, { k: 'tick', s: 10 }) }, 10_000)
@@ -54,6 +57,7 @@ export function Workspace({ id, inShift = false }: { id: string; inShift?: boole
 
   if (!sc) return <div className="stack"><PageTitle lead="It may have been renamed in a newer version.">Ticket not found</PageTitle><p><a href="#/tickets">See all tickets</a></p></div>
   if (!t) return inShift ? <div className="stack"><PageTitle lead="Take tickets from the shift queue.">This ticket isn't open</PageTitle><p><a href="#/shift">Go to the shift</a></p></div> : <Start id={id} />
+  if (answered && !inShift) return <Start id={id} again />
 
   const onStep = (st: Step) => dispatch(key, st)
   const news = zone !== 'talk' && t.s.chat.slice(read).some((m) => m.from !== 'tech')
@@ -86,20 +90,22 @@ export function Workspace({ id, inShift = false }: { id: string; inShift?: boole
   )
 }
 
-function Start({ id }: { id: string }) {
-  const sc = scenarioById(id); const { progress } = useApp()
+function Start({ id, again = false }: { id: string; again?: boolean }) {
+  const sc = scenarioById(id); const { progress, now } = useApp()
   if (!sc) return null
   const u = employee(sc.user); const before = progress.attempts.filter((a) => a.scenarioId === id)
+  const soon = before.length > 0 && now - before[before.length - 1].at < TOO_SOON
   const suggestGuided = progress.attempts.filter((a) => a.total >= 70).length < 3
   return (
     <div className="stack start">
       <PageTitle lead={<>{sc.id}, from {u.name}, {u.title}</>}>{sc.subject}</PageTitle>
       <blockquote className="body">{sc.body}</blockquote>
       <div className="modes">
-        <section><h2>Guided</h2><p>A coach tells you what kind of step comes next, and gives feedback on each theory.</p><button className={suggestGuided ? 'btn primary' : 'btn'} onClick={() => openTicket(id, 'guided')}>Start guided</button></section>
-        <section><h2>Independent</h2><p>No coach. You ask in your own words, and find out in the debrief whether your theory was right.</p><button className={suggestGuided ? 'btn' : 'btn primary'} onClick={() => openTicket(id, 'practice')}>Start independent</button></section>
+        <section><h2>Guided</h2><p>A coach tells you what kind of step comes next, and gives feedback on each theory.</p><button className={suggestGuided ? 'btn primary' : 'btn'} onClick={() => openTicket(id, 'guided', again)}>Start guided</button></section>
+        <section><h2>Independent</h2><p>No coach. You ask in your own words, and find out in the debrief whether your theory was right.</p><button className={suggestGuided ? 'btn' : 'btn primary'} onClick={() => openTicket(id, 'practice', again)}>Start independent</button></section>
       </div>
-      {before.length > 0 && <p className="muted">You have closed this ticket {before.length === 1 ? 'once' : `${before.length} times`}. Best score: {Math.max(...before.map((a) => a.total))}%.</p>}
+      {before.length > 0 && <p className="muted">You have closed this ticket {before.length === 1 ? 'once' : `${before.length} times`}. Best score: {Math.max(...before.map((a) => a.total))}%.{again && <> <a href={`#/ticket/${id}/debrief`}>Read the last debrief</a></>}</p>}
+      {soon && <p className="muted">You saw the solution less than 12 hours ago. Another run now is good practice, but it can't raise your skill level.</p>}
     </div>
   )
 }

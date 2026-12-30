@@ -6,7 +6,8 @@ import { priorityFor, SLA } from '../engine/sla'
 
 export type ShiftLength = 15 | 30 | 45
 export type ShiftLevel = 'tier1' | 'mixed'
-export interface ShiftTicket { id: string; arrives: number; taken?: number; closed?: number; score?: number; escalated?: boolean }
+/** `replied` is when the user first heard from the learner. Taking a ticket without a word isn't a response. */
+export interface ShiftTicket { id: string; arrives: number; taken?: number; replied?: number; closed?: number; score?: number; escalated?: boolean }
 /** How fast the office clock runs. `open` has no closing time and no time targets, for people who need as long as they need. */
 export type Pace = 'normal' | 'relaxed' | 'open'
 export const RATE: Record<Pace, number> = { normal: 1, relaxed: 0.5, open: 1 }
@@ -60,17 +61,22 @@ export const arrived = (s: Shift): ShiftTicket[] => s.tickets.filter((t) => t.ar
 export const isOver = (s: Shift): boolean => s.ended || secondsLeft(s) === 0 || s.tickets.every((t) => t.closed !== undefined)
 export const simClock = (elapsed: number): string => { const m = 8 * 60 + Math.floor((elapsed * SPEED) / 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
 
-/** Real seconds from arrival within which the ticket must be picked up and closed. */
+/** Real seconds from arrival within which the user must get a first reply, and the ticket must be closed. */
 export const targets = (p: Priority) => ({ respond: simMin(SLA[p].respondMin), resolve: simMin(SLA[p].resolveMin) })
 
 export interface TicketResult { ticket: ShiftTicket; priority: Priority; responded: 'met' | 'missed' | 'open'; resolved: 'met' | 'missed' | 'open' }
 export function ticketResult(s: Shift, t: ShiftTicket, sc: Scenario): TicketResult {
   const p = prio(sc); const g = targets(p)
   const state = (at: number | undefined, limit: number) => (at !== undefined ? (at - t.arrives <= limit ? 'met' : 'missed') : s.elapsed - t.arrives > limit ? 'missed' : 'open')
-  return { ticket: t, priority: p, responded: state(t.taken, g.respond), resolved: state(t.closed, g.resolve) }
+  return { ticket: t, priority: p, responded: state(t.replied, g.respond), resolved: state(t.closed, g.resolve) }
 }
 
-export interface ShiftScore { closed: number; total: number; quality: number; sla: number; slaMet: number; triage: number; score: number; results: TicketResult[]; inversions: { took: string; over: string }[] }
+/** Closing about 60% of the planned tickets well is a full result. Fewer than that lowers the quality score. */
+export const expectedClosed = (s: Shift): number => Math.max(1, Math.round(s.tickets.length * 0.6))
+/** True if the learner stopped the shift while there was still time and work left. */
+export const endedEarly = (s: Shift): boolean => secondsLeft(s) !== 0 && s.tickets.some((t) => t.closed === undefined)
+
+export interface ShiftScore { closed: number; expected: number; total: number; quality: number; sla: number; slaMet: number; triage: number; score: number; results: TicketResult[]; inversions: { took: string; over: string }[] }
 
 export function scoreShift(s: Shift, byId: (id: string) => Scenario | undefined): ShiftScore {
   const seenT = arrived(s).filter((t) => byId(t.id))
@@ -92,8 +98,9 @@ export function scoreShift(s: Shift, byId: (id: string) => Scenario | undefined)
     if (worst.p < mine) inversions.push({ took: t.id, over: worst.o.id }); else good += 1
   }
   const triage = choices ? Math.round((good / choices) * 100) : taken.length ? 100 : 0
-  const quality = done.length ? Math.round(done.reduce((n, t) => n + (t.score ?? 0), 0) / done.length) : 0
+  const expected = expectedClosed(s)
+  const quality = Math.round(done.reduce((n, t) => n + (t.score ?? 0), 0) / Math.max(done.length, expected))
   // Without a time limit, only the quality of the work and its order count.
   const score = Math.round(paceOf(s) === 'open' ? (quality * 2 + triage) / 3 : quality * 0.5 + sla * 0.25 + triage * 0.25)
-  return { closed: done.length, total: seenT.length, quality, sla, slaMet, triage, score: done.length ? score : Math.round(score * 0.5), results, inversions }
+  return { closed: done.length, expected, total: seenT.length, quality, sla, slaMet, triage, score, results, inversions }
 }

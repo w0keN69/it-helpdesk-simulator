@@ -1,6 +1,6 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRoute } from '../state/route'
-import { resetAll, useApp } from '../state/store'
+import { discardTicket, ticketKey, useApp } from '../state/store'
 import { dueCards } from '../learning/progress'
 import { Desk } from './pages/Desk'
 import { Tickets } from './pages/Tickets'
@@ -20,17 +20,20 @@ const NAV: { path: string; label: string }[] = [
   { path: 'skills', label: 'Skills' }, { path: 'roadmap', label: 'Roadmap' }, { path: 'kb', label: 'Knowledge base' }, { path: 'settings', label: 'Settings' },
 ]
 
-class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class Boundary extends Component<{ children: ReactNode; ticket: string | null }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
   render() {
     if (!this.state.failed) return this.props.children
+    const { ticket } = this.props
     return (
       <div className="stack">
-        <PageTitle lead="Your results are saved. Go back to the service desk and open the ticket again.">This page stopped working</PageTitle>
-        <div className="row"><a className="btn primary" href="#/" onClick={() => this.setState({ failed: false })}>Back to the service desk</a>
-          <button className="btn danger" onClick={() => { resetAll(); this.setState({ failed: false }); location.hash = '/' }}>Reset all data on this device</button></div>
-        <p className="muted">Reset only if the page keeps failing. It deletes your progress.</p>
+        <PageTitle lead="Your results are saved.">This page stopped working</PageTitle>
+        <div className="row">
+          {ticket && <button className="btn primary" onClick={() => { discardTicket(ticket); this.setState({ failed: false }) }}>Start this ticket again</button>}
+          <a className={ticket ? 'btn' : 'btn primary'} href="#/" onClick={() => this.setState({ failed: false })}>Back to the service desk</a>
+        </div>
+        <p className="muted">If other pages fail too, export your progress on the <a href="#/settings">settings page</a>, then reset it there.</p>
       </div>
     )
   }
@@ -95,7 +98,7 @@ export function App() {
       </header>
       <main ref={main} tabIndex={-1}>
         {saveFailed && <p className="banner" role="alert">Your browser isn't saving data. Progress will be lost when you close this tab. Check that private browsing is off and that storage isn't full.</p>}
-        <Boundary key={path}><Page route={route} /></Boundary>
+        <Boundary key={path} ticket={focus ? ticketKey(route[1], route[0] === 'shift') : null}><Page route={route} /></Boundary>
       </main>
     </div>
   )
