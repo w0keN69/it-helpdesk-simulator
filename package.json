@@ -1,6 +1,6 @@
 {
   "name": "it-helpdesk-simulator",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "A deterministic, browser-based IT helpdesk simulator for Tier 1 and Tier 2 support training.",
   "license": "MIT",

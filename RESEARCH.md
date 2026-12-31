@@ -7,8 +7,32 @@ What existing training platforms do well, what first and second line support wor
 - **Access date for every source:** 30 December 2026.
 - **Method:** web searches. Most vendor sites could not be opened directly from the build environment, so findings come from the text that search results returned for each page. Nothing was read behind a login or a paywall, and no platform was used hands-on.
 - **Added in version 1.1.0:** the facts in the PowerShell, password reset and Azure Backup tickets come from Microsoft Learn, found and read in the same way on 31 December 2026. Each ticket links to its pages.
+- **Added in version 1.2.0:** twelve tickets on recent changes and attacks, with the evidence [below](#recent-problems-and-their-evidence).
 - **What that means:** statements about a product describe what its public pages, help centre or reviewers say. Where nothing was found, the table says so.
-- **Copyright:** design principles were adapted. No questions, labs, screens or code were copied. All 90 scenarios, the company and its employees are original and fictional.
+- **Copyright:** design principles were adapted. No questions, labs, screens or code were copied. All 102 scenarios, the company and its employees are original and fictional.
+
+## Recent problems and their evidence
+
+All 90 earlier tickets were searched for ageing products, versions and advice on 31 December 2026. Text messages as a second sign-in step were the only outdated advice found, and were replaced. Twelve problems were missing:
+
+| Problem | Since | Ticket | Source |
+|---|---|---|---|
+| SMS and voice codes end, passkeys are the default | September 2026, end date 1 February 2027 | IDN-18 | [Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement) |
+| Domain controllers refuse RC4 | April 2026, final since July 2026 | IDN-19 | [Microsoft Support](https://support.microsoft.com/en-us/topic/how-to-manage-kerberos-kdc-usage-of-rc4-for-service-account-ticket-issuance-changes-related-to-cve-2026-20833-1ebcda33-720a-4da8-93c1-b0496e1910dc) |
+| ClickFix: a web page makes the user run a command | 2024, new wave in December 2026 | SEC-10 | [Microsoft Security](https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/) |
+| Fake IT support in Teams | About 141,000 malicious call attempts in the third quarter of 2026 | SEC-11 | [Microsoft Security](https://www.microsoft.com/en-us/security/blog/2026/11/05/email-threat-landscape-q3-2026-trends-and-insights/) |
+| Device code phishing | Large campaign in April 2026 | SEC-12 | [Microsoft Security](https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026/) |
+| Scanners can't send mail with a password | Turn of 2026 to 2027 | M365-11 | [Exchange team](https://techcommunity.microsoft.com/blog/exchange/exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835) |
+| New Outlook has no COM add-ins | Migration in stages | M365-12 | [Microsoft Learn](https://learn.microsoft.com/en-us/microsoft-365-apps/outlook/get-started/migrate-com-to-web-addins) |
+| Copilot shows files that are shared too widely | With each Copilot rollout | M365-13 | [Copilot team](https://techcommunity.microsoft.com/blog/microsoft365copilotblog/mitigate-oversharing-to-govern-microsoft-365-copilot-and-agents/4448744) |
+| A monthly update breaks Bluetooth headsets | December 2026, repaired after three days | WIN-17 | [Windows release health](https://learn.microsoft.com/en-us/windows/release-health/resolved-issues-windows-11-25h2) |
+| Secure Boot certificates of 2011 expired | June to October 2026 | WIN-18 | [Microsoft Support](https://support.microsoft.com/en-us/topic/secure-boot-certificate-updates-guidance-for-it-professionals-and-organizations-e2b43f9f-b424-42df-bc6a-8476db65ab2f) |
+| Windows 10 without updates, TPM switched off | October 2025 | WIN-19 | [Microsoft Learn](https://learn.microsoft.com/en-us/windows/whats-new/extended-security-updates) |
+| New Azure networks have no way out | 31 March 2026 | AZ-14 | [Microsoft Learn](https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access) |
+
+**Does the mix match real desks?** An analysis of 1,069,110 tickets by the vendor ControlUp puts sign-in problems at [up to 53%](https://digitalitnews.com/controlup-finds-sign-in-issues-account-for-up-to-53-of-it-help-desk-tickets/), depending on the organisation. Accounts and sign-in are therefore one of the two largest areas here, with 19 tickets. No free, independent statistic for South Africa was found.
+
+**Limits:** these pages were read through search results. The events in the tickets follow Microsoft's descriptions, but the screens are simplified, and nothing was reproduced on real systems.
 
 ## Platforms compared
 

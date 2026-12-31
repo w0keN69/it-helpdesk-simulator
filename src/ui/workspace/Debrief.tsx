@@ -65,6 +65,7 @@ function Full({ sc, t, s }: { sc: Scenario; t: OpenTicket; s: Score }) {
   return <>
     <section className="panel"><h2>What happened</h2>
       <p><b>Root cause.</b> {sc.explain.root}</p><p><b>Why the fix works.</b> {sc.explain.why}</p><p><b>How to prevent it.</b> {sc.explain.prevent}</p><p><b>Tempting, but wrong.</b> {sc.explain.rejected}</p>
+      {sc.now && <><h3>Why you will meet this now</h3><p>{sc.now.text}</p><Resources ids={[sc.now.source]} /></>}
       {wrong.length > 0 && <><h3>Your other theories</h3><ul>{wrong.map((c, i) => <li key={i}><b>{c.label}.</b> {c.why}</li>)}</ul></>}
     </section>
     <section className="panel"><h2>How your score was built</h2>

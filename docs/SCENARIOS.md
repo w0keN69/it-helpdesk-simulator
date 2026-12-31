@@ -43,6 +43,7 @@ Every field is described in [`src/engine/types.ts`](../src/engine/types.ts), and
 | `escalate` | `required` or `accepted`, with the team and the reason |
 | `hints` | Three: a direction, a narrower area, a specific check |
 | `explain`, `note`, `recall`, `interview`, `resources` | The debrief |
+| `now` (optional) | For a recent change or attack: one or two sentences with dates, and the resource that proves them. Shown in the debrief. The ticket also appears under "Recent problems" |
 | `solution`, `altSolutions` | Routes that the tests play from start to finish |
 
 ## Changing the world

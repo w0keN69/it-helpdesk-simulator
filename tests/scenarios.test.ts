@@ -51,6 +51,7 @@ describe.each([...SCENARIOS, EXAMPLE].map((s) => [s.id, s] as const))('%s', (_id
     expect(EMPLOYEES.some((e) => e.id === sc.user)).toBe(true)
     for (const k of sc.skills) expect(SKILLS[k], k).toBeDefined()
     for (const r of sc.resources) expect(RESOURCES[r], `resource ${r}`).toBeDefined()
+    if (sc.now) { expect(RESOURCES[sc.now.source], 'source of `now`').toBeDefined(); expect(sc.resources, 'the source of `now` is also under Read more').toContain(sc.now.source); expect(sc.now.text, '`now` names a date or a period').toMatch(/20\d\d|years/) }
     for (const o of sc.objectives) expect(OBJECTIVES[o], `objective ${o}`).toBeDefined()
     expect(sc.resources.length).toBeGreaterThanOrEqual(1)
     expect(sc.causes.length).toBeGreaterThanOrEqual(4)

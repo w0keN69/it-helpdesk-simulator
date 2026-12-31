@@ -64,6 +64,16 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
+    id: 'current', title: 'What changed lately, and what breaks because of it', topic: 'service', skills: [], summary: 'Dates and sources, checked on 31 December 2026.', resources: ['smsEnd', 'smtpAuth', 'secureBoot', 'rc4', 'azOutbound', 'newOutlook', 'win10Esu', 'winHealth'],
+    sections: [
+      { h: 'Sign-in', list: ['September 2026: passkeys are the default in Microsoft Entra.', '1 February 2027: Microsoft stops its own SMS and voice codes. Global administrators and external users follow on 1 July 2027.', 'April to July 2026: domain controllers stop using RC4 by default. Old service accounts and old network storage fail.'] },
+      { h: 'Attacks', list: ['ClickFix: a fake robot check makes the user paste a command.', 'Fake IT support in Teams, often after a flood of newsletters. Microsoft counted about 141,000 malicious Teams calls in the third quarter of 2026.', 'Device codes: a "meeting code" signs in the attacker.'] },
+      { h: 'Windows', list: ['October 2025: last regular updates for Windows 10.', 'June to October 2026: the Secure Boot certificates from 2011 expired.', 'October 2026: last updates for Windows 11 24H2 Home and Pro.', 'Every month: check release health before you blame the hardware.'] },
+      { h: 'Microsoft 365 and Azure', list: ['Around the turn of 2026 to 2027: scanners and programs that send mail with only a password are switched off by default.', 'New Outlook doesn\'t run COM add-ins. The automatic switch that was planned for March 2027 was dropped.', 'Copilot makes old, too wide permissions visible.', 'Since 31 March 2026: new Azure networks have no way out to the internet by default.'] },
+      { h: 'Stay up to date in ten minutes a month', steps: ['Read the known issues of your Windows versions in Windows release health.', 'Skim the message centre in the Microsoft 365 admin centre for words such as "retire" and "action required".', 'Look at the newest posts of the Microsoft Security blog for the trick that is going around.', 'Tell your users about one of them, in two sentences.'] },
+    ],
+  },
+  {
     id: 'ipconfig', title: 'Read ipconfig in one minute', topic: 'networking', skills: ['net-ip', 'net-dhcp'], summary: 'Address, mask, gateway, DNS: what is normal and what each fault looks like.', resources: ['ipconfig', 'apipa'],
     sections: [
       { h: 'Normal at Midrand HQ', list: ['Address: 10.20.10.x', 'Mask: 255.255.255.0', 'Gateway: 10.20.10.1', 'DNS: 10.20.1.10 and 10.20.1.11', 'DHCP: enabled'] },
@@ -127,9 +137,12 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    id: 'updates', title: 'Windows Update fails', topic: 'windows', skills: ['win-updates', 'win-services', 'win-storage'], summary: 'Read the code, then check service, space, network and time.', resources: ['updateSpace', 'recovery'],
+    id: 'updates', title: 'Windows Update fails', topic: 'windows', skills: ['win-updates', 'win-services', 'win-storage'], summary: 'Read the code, then check service, space, network and time.', resources: ['updateSpace', 'winHealth', 'winVersions', 'secureBoot'],
     sections: [
+      { h: 'New fault after an update, on several PCs', p: 'Look at Windows release health first: Microsoft 365 admin centre, Health. It lists confirmed faults, and the update that repairs them. Uninstalling a security update is the last resort.' },
       { h: 'Common causes', list: ['0x80070422: the Windows Update service is disabled.', 'Not enough space: free some, then try again.', 'Waiting for a restart: an earlier update has to finish first.', 'Paused updates: someone postponed them.', 'Damaged system files: DISM and SFC can repair them.'] },
+      { h: 'Version without support', p: 'A Windows version stops getting updates on a fixed date. Windows 10 ended in October 2025, unless the company pays for extended updates. Windows 11 24H2 Home and Pro ended in October 2026. If Windows 11 is refused because no TPM was found, check whether it is only switched off in the firmware.' },
+      { h: 'Secure Boot certificates', p: 'The certificates from 2011 expired in 2026. In the System log, event 1808 means that the new ones are in place, and 1801 that they are not. If 1801 stays, look for a firmware update. Suspend BitLocker before you install it.' },
       { h: 'Unknown code', p: 'Look it up on the vendor\'s site rather than the first forum post. Check that the page is about your Windows version, and that you can undo what it suggests.' },
       { h: 'Commands', cmds: [{ c: 'sc query wuauserv', d: 'State of the Windows Update service' }, { c: 'sfc /scannow', d: 'Check and repair system files' }, { c: 'dism /online /cleanup-image /restorehealth', d: 'Repair the store that SFC repairs from' }] },
     ],
@@ -168,16 +181,19 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    id: 'outlook', title: 'Outlook and mailbox problems', topic: 'm365', skills: ['m365-mail', 'm365-licensing'], summary: 'Outlook on the web is your best test.', resources: ['outlookIssues', 'outlookSend', 'outlookProfile', 'sharedMailbox'],
+    id: 'outlook', title: 'Outlook and mailbox problems', topic: 'm365', skills: ['m365-mail', 'm365-licensing'], summary: 'Outlook on the web is your best test.', resources: ['outlookIssues', 'outlookSend', 'outlookProfile', 'sharedMailbox', 'newOutlook', 'smtpDevices'],
     sections: [
       { h: 'Try Outlook on the web', p: 'If it works in the browser, mailbox and account are fine, and the fault is in the app or on the PC. If it fails there too, look at the mailbox, licence or service.' },
       { h: 'Common patterns', list: ['Receives, but can\'t send: mailbox is over its limit, or the account is blocked for sending.', 'Closes on start: an add-in. Test classic Outlook with outlook.exe /safe. The new Outlook doesn\'t load COM add-ins.', 'Can read a shared mailbox, but can\'t reply from it: Send As permission is missing.', 'Expected email never arrives: check quarantine and junk before you blame the sender.'] },
+      { h: 'New or classic Outlook?', p: 'They are two programs. The new one runs web add-ins, but no COM add-ins, so a company button may be missing after somebody turns on the "New Outlook" switch. The same switch takes them back.' },
+      { h: 'Scanner or program can\'t send email', p: 'Error 535 5.7.139 or 550 5.7.30 means that Microsoft 365 no longer accepts a user name and password for sending. Use a device that supports OAuth, send directly to your own mail endpoint (own mailboxes only), or create a relay connector for your fixed address (customers too).' },
       { h: 'Releasing from quarantine', p: 'Find out why it was held. Check sender, links and attachments. Release one message instead of allowing the whole domain, unless the reason is clear.' },
     ],
   },
   {
-    id: 'files', title: 'OneDrive and SharePoint', topic: 'm365', skills: ['m365-files', 'm365-teams'], summary: 'Sync errors, deleted files and sharing links.', resources: ['odSync', 'odFind', 'odRestore', 'spSharing'],
+    id: 'files', title: 'OneDrive and SharePoint', topic: 'm365', skills: ['m365-files', 'm365-teams'], summary: 'Sync errors, deleted files and sharing links.', resources: ['oversharing', 'odSync', 'odFind', 'odRestore', 'spSharing'],
     sections: [
+      { h: 'Copilot shows a confidential file', p: 'Copilot reads what the signed-in person may open, and nothing else. So look at the permissions: a group such as "Everyone except external users", or a link for the whole company. Test by opening the file as that person, without Copilot.' },
       { h: 'Sync errors', list: ['Path or name is too long, or has characters that aren\'t allowed', 'File is open in another program', 'Storage is full', 'Signed in with the wrong account'] },
       { h: 'Deleted files', steps: ['Look in the user\'s or site\'s recycle bin.', 'Then look in the second-stage recycle bin, which the site administrator can open.', 'Items stay for 93 days in total.', 'After that, or for many files at once, use a restore to an earlier date.'] },
       { h: 'Sharing outside the company', p: 'Share the single file with the named person. "Anyone" links can be forwarded, so avoid them for customer or financial data.' },
@@ -192,8 +208,9 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    id: 'mfa', title: 'MFA and Conditional Access', topic: 'identity', skills: ['id-mfa'], summary: 'New phone, blocked sign-ins and unexpected prompts.', resources: ['tap', 'cisaHelpdesk'],
+    id: 'mfa', title: 'MFA and Conditional Access', topic: 'identity', skills: ['id-mfa'], summary: 'Passkeys, new phones, blocked sign-ins and unexpected prompts.', resources: ['tap', 'smsEnd', 'passkeyApp', 'cisaHelpdesk'],
     sections: [
+      { h: 'Passkeys, and the end of SMS codes', p: 'A passkey signs in with the fingerprint, face or PIN of the device, and only on the real site. It is the default in Microsoft Entra since September 2026. Microsoft\'s own SMS and voice codes end on 1 February 2027 (global administrators and external users: 1 July 2027). Someone whose only method is SMS needs a Temporary Access Pass to register a passkey. In the Authenticator app that takes Android 14 or iOS 17, or newer.' },
       { h: 'New or lost phone', steps: ['Verify the user by call-back.', 'Remove the old method and revoke sessions, because the old phone may still be signed in.', 'Issue a Temporary Access Pass that is short and works once.', 'Let the user register the new phone, and test it.'], p: 'Don\'t switch MFA off, not even for a day.' },
       { h: 'Read the sign-in log', p: 'It shows the time, app, device, location and which policy blocked the attempt. "Device must be compliant" is a device problem, not a password problem.' },
       { h: 'Work email on a private phone', p: 'An app protection policy covers the work data inside apps such as Outlook. The phone itself isn\'t enrolled. On Android, Company Portal has to be installed for this. Tell the owner what IT can\'t see (photos, messages, private apps) and what it can remove (only the work data) before you set anything up.' },
@@ -201,9 +218,9 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    id: 'sspr', title: 'Self-service password reset', topic: 'identity', skills: ['id-sspr', 'id-accounts'], summary: 'The code on the page tells you which part is missing.', resources: ['ssprHelp', 'ssprSetup', 'ssprWriteback', 'pwBan'],
+    id: 'sspr', title: 'Self-service password reset', topic: 'identity', skills: ['id-sspr', 'id-accounts'], summary: 'The code on the page tells you which part is missing.', resources: ['ssprHelp', 'ssprSetup', 'ssprWriteback', 'pwBan', 'smsEnd'],
     sections: [
-      { h: 'What has to be in place', list: ['Password reset is switched on for this user.', 'The user has registered enough methods, for example the Authenticator app and a mobile number.', 'For accounts from Active Directory, password writeback is on and connected.', 'The new password follows the rules.'] },
+      { h: 'What has to be in place', list: ['Password reset is switched on for this user.', 'The user has registered enough methods, for example the Authenticator app and an email address. SMS and voice codes from Microsoft end on 1 February 2027, and security questions in March 2027.', 'For accounts from Active Directory, password writeback is on and connected.', 'The new password follows the rules.'] },
       { h: 'Find the step that fails', steps: ['Before the codes: "You haven\'t registered the necessary security information" (SSPR_0014). Look at the methods on file.', 'At the new password: "contains words or characters that have been blocked by your administrator". The password is built on a banned word.', 'After the new password: "Your on-premises environment is experiencing a poor network connection" (SSPR_0030). Writeback can\'t reach Active Directory.'] },
       { h: 'Banned words', p: 'Capitals are ignored, and swaps such as 0 for o are read as letters. A banned word counts as one point, and so does every other character. A password needs five points. Explain the rule and suggest a few unrelated words. Never ask for the password.' },
       { h: 'Writeback is down', p: 'Directory sync can be healthy at the same time, because it uses other addresses. On the Entra Connect server, look in the Application log for event 31034, and check that these are allowed on port 443: *.passwordreset.microsoftonline.com and *.servicebus.windows.net. Afterwards, restart the sync service.' },
@@ -221,9 +238,10 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    id: 'domain', title: 'Domain trust, time and Group Policy', topic: 'identity', skills: ['id-domain'], summary: 'When the PC itself is no longer accepted.', resources: ['trust', 'kerberos', 'gpo'],
+    id: 'domain', title: 'Domain trust, time and Group Policy', topic: 'identity', skills: ['id-domain'], summary: 'When the PC itself is no longer accepted.', resources: ['trust', 'kerberos', 'rc4', 'gpo'],
     sections: [
       { h: 'Trust relationship failed', p: 'The PC has its own password in Active Directory. If the two copies differ, for example after restoring an old image, domain sign-ins fail. Repair it with Test-ComputerSecureChannel -Repair, or remove and re-join the PC.' },
+      { h: 'One old service fails for everyone', p: 'Domain controllers refuse the old RC4 encryption since the updates of 2026. An account whose password was never changed since before 2008 has no AES keys. Look for events 201 to 209 from Kdcsvc on the domain controller. Set a new password, then update it in the service.' },
       { h: 'Time', p: 'Kerberos rejects sign-ins when clocks differ by more than five minutes by default. Check the clock when a sign-in works on one PC and not on another.' },
       { h: 'Group Policy', steps: ['Run gpresult /r and see what applied.', 'Check whether the user and PC are in the right OU.', 'Check group filters.', 'Run gpupdate /force, then sign out and in.'] },
     ],
@@ -237,8 +255,9 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    id: 'az-net', title: 'Azure: can\'t reach a virtual machine', topic: 'azure', skills: ['az-network', 'az-storage'], summary: 'Is it running, is the port allowed, is there a route?', resources: ['azRdp', 'azVmConn', 'azWatcher', 'azStorageAuth'],
+    id: 'az-net', title: 'Azure: can\'t reach a virtual machine', topic: 'azure', skills: ['az-network', 'az-storage'], summary: 'Is it running, is the port allowed, is there a route?', resources: ['azOutbound', 'azRdp', 'azVmConn', 'azWatcher', 'azStorageAuth'],
     sections: [
+      { h: 'New VM has no internet', p: 'Networks created since 31 March 2026 are private by default. The security group may allow the traffic, but nothing leads out. Add a NAT gateway to the subnet, or a route to the company firewall.' },
       { h: 'Order', steps: ['Is the VM running?', 'Does a network security group block the port? The lowest priority number wins.', 'Are the two networks peered, in both directions?', 'Does the name resolve to the private address?', 'Is the service listening inside the VM?'] },
       { h: 'Never open RDP or SSH to the internet', p: 'Automated scanners find open ports quickly. Use Azure Bastion, a VPN, or a rule for one known address for a short time.' },
       { h: 'Storage says 403', p: 'Authentication failed or was refused: an expired SAS token, a missing data role, or the storage firewall. Issue a new SAS with a short life and only the rights that are needed. Never share the account key.' },
@@ -263,11 +282,12 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    id: 'phishing', title: 'Handle a phishing report', topic: 'security', skills: ['sec-phishing', 'sec-response'], summary: 'Thank the reporter, then find out whether anyone clicked.', resources: ['cisaPhish', 'compromised', 'scams'],
+    id: 'phishing', title: 'Handle a phishing report', topic: 'security', skills: ['sec-phishing', 'sec-response'], summary: 'Thank the reporter, then find out whether anyone clicked.', resources: ['cisaPhish', 'compromised', 'clickfix', 'fakeIt', 'deviceCode'],
     sections: [
       { h: 'First questions', list: ['Did you click, enter a password, open a file or approve a sign-in?', 'When was that, exactly?', 'Did anyone else receive it?'] },
       { h: 'Nobody clicked', steps: ['Check sender address, reply-to address and link target without opening the link.', 'Remove the message from all mailboxes.', 'Block the sender or address.', 'Thank the person who reported it.'] },
       { h: 'Password was entered', steps: ['Reset the password.', 'Revoke all sessions. A reset alone may leave the attacker signed in.', 'Check for new MFA methods and inbox rules.', 'Escalate to Security with times and details.'] },
+      { h: 'Three tricks without a fake page', list: ['"Prove that you are human: press Windows and R, paste, press Enter." The user runs the attacker\'s command. Isolate the PC, and end all sessions.', 'A call in Teams from "IT Support" with the label External, often after a flood of newsletters. They want Quick Assist. Isolate the PC, reset the password, block the organisation.', 'A "meeting code" for microsoft.com/devicelogin. The page is real, but the code signs in the attacker. End all sessions, and look for new devices and inbox rules.'] },
       { h: 'Payment requests', p: 'Confirm changed bank details by calling a number that you already had. Never use the number or address in the message.' },
     ],
   },

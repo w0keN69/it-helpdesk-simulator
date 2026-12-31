@@ -168,6 +168,8 @@ export interface Scenario {
   rules?: Rule[]
   hints: [string, string, string]
   explain: { root: string; why: string; prevent: string; rejected: string }
+  /** For problems that came up recently: why the learner will meet this now, with dates. `source` is a resource id. Shown after closing. */
+  now?: { text: string; source: string }
   resources: string[]
   note: { symptom: string; cause: string; action: string; verify: string; keywords: { symptom: string; cause: string; action: string; verify: string } }
   recall: Recall

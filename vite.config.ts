@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 700,
+    chunkSizeWarningLimit: 900, // The tickets are text and compress to less than a third.
     // Separate files, so a small change to the app does not make learners download every scenario again.
     rollupOptions: { output: { manualChunks: (id) => (id.includes('/node_modules/react') || id.includes('/node_modules/scheduler') ? 'react' : id.includes('/src/scenarios/') || id.includes('/src/content/') ? 'content' : undefined) } },
   },

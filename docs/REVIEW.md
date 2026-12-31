@@ -1,6 +1,6 @@
 # Review and test summary
 
-Version 1.1.0, 31 December 2026.
+Version 1.2.0, 31 December 2026.
 
 ## Automated checks
 
@@ -8,12 +8,13 @@ Version 1.1.0, 31 December 2026.
 |---|---|
 | ESLint, including accessibility rules | No findings |
 | TypeScript, strict mode | No errors |
-| Unit and interface tests (Vitest) | 902 passed |
+| Unit and interface tests (Vitest) | 1,000 passed |
 | Browser tests (Playwright, Chromium), desktop and phone | 46 passed. 2 skipped on the phone, because they test a physical keyboard and window widths |
-| The same browser tests against the live site, version 1.0.0, 31 December 2026 | 46 passed, 2 skipped |
+| The same browser tests against the live site, version 1.1.0, 31 December 2026 | 46 passed, 2 skipped |
+| New pages of version 1.2.0, 36 pages on desktop and phone | No accessibility findings, and no text that is cut off |
 | Production build | Succeeds, and runs from a sub-folder |
 | `npm audit` | 0 known vulnerabilities |
-| First load on a slow phone (1.6 Mbit/s, 150 ms delay, processor slowed 4 times) | First text after 0.6 s, largest element after 2.5 s, no layout shift, 463 KB |
+| First load on a slow phone (1.6 Mbit/s, 150 ms delay, processor slowed 4 times) | First text after 0.6 s, largest element after 2.6 s, no layout shift, 500 KB |
 
 What the tests prove:
 
@@ -26,7 +27,7 @@ What the tests prove:
 
 ## Independent reviews
 
-Four reviews of version 1.0.0 were done apart from the implementation, by AI reviewers that started without knowledge of the design decisions. No human expert has reviewed the project yet. The nine tickets of version 1.1.0 were checked against Microsoft's documentation and the automated tests, but not by a separate reviewer.
+Four reviews of version 1.0.0 were done apart from the implementation, by AI reviewers that started without knowledge of the design decisions. No human expert has reviewed the project yet. The 21 tickets of versions 1.1.0 and 1.2.0 were checked against Microsoft's publications and the automated tests, but not by a separate reviewer.
 
 | Review | Found | State |
 |---|---|---|

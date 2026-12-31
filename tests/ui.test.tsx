@@ -97,6 +97,7 @@ describe('every ticket can be worked and closed through the interface', () => {
     expect(a[0].total).toBeGreaterThanOrEqual(90)
     expect(screen.getByText(`${a[0].total}%`, { selector: '.big' })).toBeTruthy()
     expect(getState().progress.cards[`sc:${sc.id}`].due).toBeGreaterThan(Date.now())
+    if (sc.now) expect(document.body.textContent).toContain(sc.now.text)
   })
 })
 
@@ -125,6 +126,14 @@ describe('honest feedback', () => {
 describe('pages', () => {
   it.each(['', 'tickets', 'shift', 'review', 'interview', 'skills', 'roadmap', 'kb', 'kb/dns', 'kb/none', 'settings', 'ticket/WIN-01', 'ticket/NOPE', 'ticket/WIN-01/debrief', 'shift/WIN-01', 'nowhere'])('renders #/%s with one main heading', (path) => {
     render(<App />); goTo(`#/${path}`); expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+  it('filters on recent changes and attacks, and explains them only after closing', () => {
+    const recent = SCENARIOS.filter((x) => x.now); expect(recent.length).toBeGreaterThanOrEqual(12)
+    render(<App />); goTo('#/tickets'); fireEvent.change(screen.getByLabelText(/^Show/), { target: { value: '1' } })
+    expect(screen.getByRole('status').textContent).toBe(`${recent.length} tickets`)
+    expect([...document.querySelectorAll('.cards a')].map((x) => x.getAttribute('href')).sort()).toEqual(recent.map((x) => `#/ticket/${x.id}`).sort())
+    fireEvent.change(screen.getByLabelText(/^Show/), { target: { value: '' } }); expect(screen.getByRole('status').textContent).toBe(`${SCENARIOS.length} tickets`)
+    const sc = recent[0]; openTicket(sc.id, 'guided'); goTo(`#/ticket/${sc.id}`); expect(document.body.textContent).not.toContain(sc.now!.text)
   })
   it('keeps the learner\'s work after a reload', () => {
     openTicket('WIN-01', 'guided'); render(<App />); goTo('#/ticket/WIN-01'); fireEvent.click(button(region('User and conversation'), SAY.ack.label))
