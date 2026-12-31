@@ -2,6 +2,8 @@
 
 A free, browser-based service desk for practising real IT support work, from first tickets to Tier 2.
 
+**[Open the simulator](https://w0ken69.github.io/it-helpdesk-simulator/)**. Nothing to install, and no account needed.
+
 You work for Kopjeview Logistics, a fictional freight company. Users call with a problem and a deadline. You question them, look at their PC and the company's systems, find the cause, fix it, prove it and write it up. The systems react to what you do, because they are a small working model and not a set of screenshots.
 
 ## What is inside

@@ -10,6 +10,7 @@ Version 1.0.0, 30 December 2026.
 | TypeScript, strict mode | No errors |
 | Unit and interface tests (Vitest) | 816 passed |
 | Browser tests (Playwright, Chromium), desktop and phone | 46 passed. 2 skipped on the phone, because they test a physical keyboard and window widths |
+| The same browser tests against the live site, 31 December 2026 | 46 passed, 2 skipped |
 | Production build | Succeeds, and runs from a sub-folder |
 | `npm audit` | 0 known vulnerabilities |
 | First load on a slow phone (1.6 Mbit/s, 150 ms delay, processor slowed 4 times) | First text after 0.6 s, largest element after 2.4 s, no layout shift, 434 KB |
