@@ -10,7 +10,7 @@ Version 1.2.0, 31 December 2026.
 | TypeScript, strict mode | No errors |
 | Unit and interface tests (Vitest) | 1,000 passed |
 | Browser tests (Playwright, Chromium), desktop and phone | 46 passed. 2 skipped on the phone, because they test a physical keyboard and window widths |
-| The same browser tests against the live site, version 1.1.0, 31 December 2026 | 46 passed, 2 skipped |
+| The same browser tests against the live site, version 1.2.0, 31 December 2026 | 46 passed, 2 skipped |
 | New pages of version 1.2.0, 36 pages on desktop and phone | No accessibility findings, and no text that is cut off |
 | Production build | Succeeds, and runs from a sub-folder |
 | `npm audit` | 0 known vulnerabilities |
