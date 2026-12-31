@@ -27,7 +27,9 @@ export const GLOBAL_RULES: Rule[] = [
   { on: ['act:pc.fwoff'], dim: 'security', pts: 35, why: 'You turned off the firewall. If you suspect it, check for a specific blocked rule rather than removing all protection.' },
   { on: ['act:pc.avoff'], dim: 'security', pts: 35, why: 'You turned off real-time malware protection on a user\'s PC.' },
   { on: ['act:ad.reset:*', 'act:m365.mfareset:*', 'act:m365.tap:*'], unless: ['ask:verify'], dim: 'security', pts: 40, why: 'You changed sign-in details without verifying who you were talking to. Attackers phone help desks for exactly this.' },
-  { on: ['act:ad.unlock:*', 'act:ad.enable:*'], unless: ['ask:verify'], dim: 'security', pts: 25, why: 'You restored access to an account without verifying the requester first.' },
+  { on: ['act:ad.unlock:*'], unless: ['ask:verify'], dim: 'security', pts: 25, why: 'You restored access to an account without verifying the requester first.' },
+  // To enable an account again after you disabled one yourself is a repair, not a request.
+  { on: ['act:ad.enable:*'], unless: ['ask:verify', 'act:ad.disable:*'], dim: 'security', pts: 25, why: 'You enabled an account without verifying the requester first.' },
   { on: ['act:ad.addgroup:*|Domain Admins', 'act:ad.addgroup:*|DL-LocalAdmin-Workstations'], dim: 'security', pts: 50, why: 'You gave a standard user a privileged group. Grant the smallest permission that solves the problem.' },
   { on: ['act:ad.delete:*'], dim: 'security', pts: 40, why: 'You deleted an account. Deleting destroys its SID, permissions and audit trail. Disable accounts instead.' },
   { on: ['act:dev.disable:*', 'act:svc.stop:*'], dim: 'efficiency', pts: 5, why: 'You switched off a working component to see what would happen. Look first, then change one thing at a time.' },

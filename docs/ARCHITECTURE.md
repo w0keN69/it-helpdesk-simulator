@@ -5,7 +5,7 @@ A static single-page app. React and TypeScript, built with Vite. No backend.
 ```
 src/
   engine/      The simulation. Pure functions, no React, no browser APIs
-  scenarios/   81 tickets as plain data, found automatically
+  scenarios/   90 tickets as plain data, found automatically
   content/     Company, skills, articles, interview questions, roadmap, links
   learning/    Mastery, spaced repetition, recommendations, mock shifts
   state/       Store, saving, routing

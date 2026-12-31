@@ -6,8 +6,9 @@ What existing training platforms do well, what first and second line support wor
 
 - **Access date for every source:** 30 December 2026.
 - **Method:** web searches. Most vendor sites could not be opened directly from the build environment, so findings come from the text that search results returned for each page. Nothing was read behind a login or a paywall, and no platform was used hands-on.
+- **Added in version 1.1.0:** the facts in the PowerShell, password reset and Azure Backup tickets come from Microsoft Learn, found and read in the same way on 31 December 2026. Each ticket links to its pages.
 - **What that means:** statements about a product describe what its public pages, help centre or reviewers say. Where nothing was found, the table says so.
-- **Copyright:** design principles were adapted. No questions, labs, screens or code were copied. All 81 scenarios, the company and its employees are original and fictional.
+- **Copyright:** design principles were adapted. No questions, labs, screens or code were copied. All 90 scenarios, the company and its employees are original and fictional.
 
 ## Platforms compared
 

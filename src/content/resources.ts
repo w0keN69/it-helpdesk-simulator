@@ -1,5 +1,5 @@
 // External learning links. Every URL here was returned by a search of the publisher's own site on
-// 2026-12-30. See RESEARCH.md for how they were checked and what could not be checked.
+// 2026-12-30 or 2026-12-31. See RESEARCH.md for how they were checked and what could not be checked.
 
 export interface Resource { title: string; url: string; by: string }
 const ms = (title: string, url: string): Resource => ({ title, url: `https://learn.microsoft.com/en-us/${url}`, by: 'Microsoft Learn' })
@@ -73,6 +73,27 @@ export const RESOURCES: Record<string, Resource> = {
   az900: ms('Study guide for Exam AZ-900', 'credentials/certifications/resources/study-guides/az-900'),
   az104: ms('Study guide for Exam AZ-104', 'credentials/certifications/resources/study-guides/az-104'),
   md102: ms('Study guide for Exam MD-102', 'credentials/certifications/resources/study-guides/md-102'),
+  psPolicy: ms('About execution policies in PowerShell', 'powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-7.6'),
+  psUnblock: ms('Unblock-File cmdlet reference', 'powershell/module/microsoft.powershell.utility/unblock-file?view=powershell-7.5'),
+  psRemote: ms('Run commands on other computers with PowerShell', 'powershell/scripting/security/remoting/running-remote-commands?view=powershell-7.5'),
+  psSetService: ms('Set-Service cmdlet reference', 'powershell/module/microsoft.powershell.management/set-service?view=powershell-5.1'),
+  psWhatIf: ms('Everything about ShouldProcess and -WhatIf', 'powershell/scripting/learn/deep-dives/everything-about-shouldprocess?view=powershell-7.6'),
+  psHelp: ms('The help system: PowerShell 101', 'powershell/scripting/learn/ps101/02-help-system?view=powershell-7.6'),
+  psAd: ms('ActiveDirectory module for PowerShell', 'powershell/module/activedirectory/?view=windowsserver2025-ps'),
+  psLastLogon: ms('Last-Logon attribute in Active Directory', 'windows/win32/adschema/a-lastlogon'),
+  emergency: ms('Manage emergency access admin accounts', 'entra/identity/role-based-access-control/security-emergency-access'),
+  ssprSetup: ms('Enable self-service password reset', 'entra/identity/authentication/tutorial-enable-sspr'),
+  ssprHelp: ms('Troubleshoot self-service password reset', 'entra/identity/authentication/troubleshoot-sspr'),
+  ssprWriteback: ms('Troubleshoot password writeback', 'entra/identity/authentication/troubleshoot-sspr-writeback'),
+  pwBan: ms('Password protection in Microsoft Entra ID', 'entra/identity/authentication/concept-password-ban-bad'),
+  pwBanSetup: ms('Configure a custom list of banned passwords', 'entra/identity/authentication/tutorial-configure-custom-password-protection'),
+  bkAgent: ms('Azure Backup failures caused by the agent or extension', 'azure/backup/backup-azure-troubleshoot-vm-backup-fails-snapshot-timeout'),
+  bkFaq: ms('Questions about backing up Azure VMs', 'azure/backup/backup-azure-vm-backup-faq'),
+  bkFiles: ms('Recover files and folders from an Azure VM backup', 'azure/backup/backup-azure-restore-files-from-vm'),
+  bkRestore: ms('Restore Azure VMs in the portal', 'azure/backup/backup-azure-arm-restore-vms'),
+  bkSoft: ms('Soft delete for virtual machines in Azure Backup', 'azure/backup/soft-delete-virtual-machines'),
+  bkSoftManage: ms('Configure and manage soft delete for Azure Backup', 'azure/backup/backup-azure-enhanced-soft-delete-configure-manage'),
+  bkMua: ms('Multi-user authorisation using Resource Guard', 'azure/backup/multi-user-authorization-concept'),
   scams: sup('Protect yourself from online scams and attacks', 'security/protect-yourself-from-online-scams-and-attacks'),
   cisaPhish: { title: 'Avoiding social engineering and phishing attacks', url: 'https://www.cisa.gov/news-events/news/avoiding-social-engineering-and-phishing-attacks', by: 'CISA' },
   cisaHelpdesk: { title: 'Scattered Spider advisory: help desk social engineering', url: 'https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a', by: 'CISA and FBI' },

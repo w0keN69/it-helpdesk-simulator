@@ -83,6 +83,46 @@ describe('terminal', () => {
   it('says so when a real command is missing, and when a command is not real', () => { expect(out('diskpart')).toContain('real Windows command'); expect(out('fixeverything')).toContain('not recognized') })
 })
 
+describe('PowerShell', () => {
+  const type = (id: string, lines: string[]) => run(get(id), lines.map((l) => `cmd ${l}`))
+  const last = (id: string, ...lines: string[]) => type(id, lines).term.at(-1)?.out ?? ''
+  const enabled = (s: Session) => ['pmaseko', 'rnaicker', 'gvdberg', 'ndube', 'adm-emergency'].filter((id) => s.world.ad.users[id]?.enabled)
+  const LIST = 'Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly'
+
+  it('-WhatIf shows the change and does nothing', () => {
+    for (const [id, line] of [['WIN-01', 'Start-Service Spooler -WhatIf'], ['IDN-17', 'Disable-ADAccount pmaseko -WhatIf'], ['IDN-17', `${LIST} | Disable-ADAccount -WhatIf`], ['WIN-16', 'Set-Service LabelAgent -ComputerName PACK-01 -StartupType Automatic -WhatIf']] as const) {
+      const s = type(id, [line]); expect(s.term.at(-1)?.out, line).toContain('What if: Performing the operation'); expect(s.world, line).toEqual(startSession(get(id), 'practice').world); expect(s.changes, line).toEqual([])
+    }
+  })
+  it('does not start a disabled service', () => {
+    const s = type('WIN-05', ['Set-Service Spooler -StartupType Disabled', 'Stop-Service Spooler', 'Start-Service Spooler']); expect(s.world.pc.services.Spooler?.status).toBe('Stopped')
+    expect(type('WIN-05', ['Set-Service Spooler -StartupType Disabled', 'Stop-Service Spooler', 'Set-Service Spooler -StartupType Automatic', 'Start-Service Spooler']).world.pc.services.Spooler?.status).toBe('Running')
+  })
+  it('lists inactive accounts by days and explains the format', () => {
+    expect(last('IDN-17', LIST)).toMatch(/pmaseko[\s\S]*adm-emergency/); expect(last('IDN-17', LIST)).not.toContain('lnaidoo')
+    expect(last('IDN-17', LIST.replace('90.', '100.'))).not.toContain('ndube'); expect(last('IDN-17', 'Search-ADAccount -AccountInactive -TimeSpan 90')).toContain('days.hours:minutes:seconds')
+  })
+  it('takes several names, and stops at an unknown one', () => {
+    expect(enabled(type('IDN-17', ['Disable-ADAccount pmaseko, rnaicker']))).toEqual(['gvdberg', 'ndube', 'adm-emergency'])
+    expect(enabled(type('IDN-17', ['Disable-ADAccount pmaseko, nobody']))).toHaveLength(5)
+  })
+  it('does to a whole list what the learner told it to, and charges for the harmful part', () => {
+    const sc = get('IDN-17'); const s = run(sc, ['ask list', `cmd ${LIST} | Disable-ADAccount`]); expect(enabled(s)).toEqual([])
+    expect(s.violations.map((v) => [v.dim, v.pts])).toEqual([['security', 45], ['communication', 25]]); expect(s.changes.at(-1)?.useful).toBe(false)
+    expect(run(sc, ['cmd Enable-ADAccount ndube'], s).violations).toHaveLength(2)
+  })
+  it('keeps the execution policy that Group Policy sets', () => {
+    const s = type('WIN-15', ['Set-ExecutionPolicy Bypass', 'Get-ExecutionPolicy', '.\\Fleet-Report.ps1']); expect(s.term.at(-3)?.out).toContain('overridden'); expect(s.term.at(-2)?.out).toBe('RemoteSigned'); expect(s.isFixed).toBe(false); expect(s.violations).toHaveLength(1)
+    expect(type('WIN-15', ['powershell -ExecutionPolicy Bypass -File .\\Fleet-Report.ps1']).isFixed).toBe(false)
+  })
+  it('asks and changes only the PCs that were named', () => {
+    const s = type('WIN-16', ['Get-Service LabelAgent -ComputerName PACK-01,PACK-04', 'Set-Service LabelAgent -ComputerName PACK-02 -StartupType Automatic -Status Running', 'Start-Service LabelAgent -ComputerName PACK-03', 'Invoke-Command PACK-03 { Start-Service LabelAgent }', 'Get-Service LabelAgent -ComputerName PACK-01,PACK-02,PACK-03'])
+    expect(s.term[0]?.out).toMatch(/PACK-01.*Stopped[\s\S]*PACK-04.*Running/); expect(s.term[0]?.out).not.toContain('PACK-02'); expect(s.term[3]?.out).toContain('cannot be started')
+    expect(s.term.at(-1)?.out).toMatch(/PACK-01.*Stopped.*Disabled[\s\S]*PACK-02.*Running.*Automatic[\s\S]*PACK-03.*Stopped.*Disabled/)
+  })
+  it('shows the commands of a ticket in help, and only there', () => { expect(last('WIN-15', 'help')).toContain('Unblock-File'); expect(last('WIN-05', 'help')).not.toContain('This ticket') })
+})
+
 describe('coach', () => {
   it.each(['WIN-12', 'NET-11', 'SEC-04'])('leads %s to a hand-over instead of a change', (id) => {
     const sc = get(id); const s = play(sc, fullSteps(sc.solution)); const c = coach(sc, s)

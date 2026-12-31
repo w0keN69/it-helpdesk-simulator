@@ -1,6 +1,6 @@
 # Review and test summary
 
-Version 1.0.0, 30 December 2026.
+Version 1.1.0, 31 December 2026.
 
 ## Automated checks
 
@@ -8,12 +8,12 @@ Version 1.0.0, 30 December 2026.
 |---|---|
 | ESLint, including accessibility rules | No findings |
 | TypeScript, strict mode | No errors |
-| Unit and interface tests (Vitest) | 816 passed |
+| Unit and interface tests (Vitest) | 902 passed |
 | Browser tests (Playwright, Chromium), desktop and phone | 46 passed. 2 skipped on the phone, because they test a physical keyboard and window widths |
-| The same browser tests against the live site, 31 December 2026 | 46 passed, 2 skipped |
+| The same browser tests against the live site, version 1.0.0, 31 December 2026 | 46 passed, 2 skipped |
 | Production build | Succeeds, and runs from a sub-folder |
 | `npm audit` | 0 known vulnerabilities |
-| First load on a slow phone (1.6 Mbit/s, 150 ms delay, processor slowed 4 times) | First text after 0.6 s, largest element after 2.4 s, no layout shift, 434 KB |
+| First load on a slow phone (1.6 Mbit/s, 150 ms delay, processor slowed 4 times) | First text after 0.6 s, largest element after 2.5 s, no layout shift, 463 KB |
 
 What the tests prove:
 
@@ -26,7 +26,7 @@ What the tests prove:
 
 ## Independent reviews
 
-Four reviews were done apart from the implementation, by AI reviewers that started without knowledge of the design decisions. No human expert has reviewed the project yet.
+Four reviews of version 1.0.0 were done apart from the implementation, by AI reviewers that started without knowledge of the design decisions. No human expert has reviewed the project yet. The nine tickets of version 1.1.0 were checked against Microsoft's documentation and the automated tests, but not by a separate reviewer.
 
 | Review | Found | State |
 |---|---|---|
@@ -55,7 +55,8 @@ No review found a security hole: no code execution, no script injection, no data
 ## Known limits
 
 - Tested in Chromium only. Firefox, Safari and a real screen reader have not been tried.
-- The consoles are simplified, and the real ones change often. Facts were correct according to the sources on 30 December 2026.
+- The consoles are simplified, and the real ones change often. Facts were correct according to the sources on 30 and 31 December 2026.
 - Vendor pages were read through search results. See the limits in [RESEARCH.md](../RESEARCH.md).
-- Not covered yet: PowerShell, Azure backup and Azure Monitor alerts, self-service password reset, phone systems.
+- Not covered yet: Azure Monitor alerts and phone systems.
+- PowerShell is a selection of common cmdlets, not a full shell. Variables, loops and most pipes don't work, and the prompt says so.
 - Progress lives in one browser. Clearing the browser's data deletes it, so export it now and then.

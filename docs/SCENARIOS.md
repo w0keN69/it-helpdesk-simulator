@@ -32,7 +32,7 @@ Every field is described in [`src/engine/types.ts`](../src/engine/types.ts), and
 | `impact`, `urgency`, `priorityWhy` | 1 is high, 3 is low. Priority follows from the matrix in `src/engine/sla.ts` |
 | `world` | The fault: changes to the healthy company in `src/engine/baseWorld.ts` |
 | `apps` | Tests the learner can run, when the built-in ones don't fit. `on: 'azure'` moves a test to that console |
-| `nodes`, `actions`, `commands` | Extra console pages, buttons and commands, only when the built-in ones don't fit |
+| `nodes`, `actions`, `commands` | Extra console pages, buttons and commands, only when the built-in ones don't fit. In a command, `each` adds a part per target that the line names, such as one PC of five, and `help` adds a line to `help` |
 | `answers`, `questions`, `keyQuestions` | What the user says. `keyQuestions` are the ones that really narrow the problem |
 | `causes` | At least four. One has `ok: true`. Every `why` names a fact |
 | `evidence` | At least three facts to see before naming the cause. `w` is the weight |

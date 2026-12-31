@@ -100,40 +100,85 @@ function nslookup(w: World, args: string[]): CmdResult {
 
 const HELP = `Commands available in this simulated prompt:
 
-  Network     ipconfig [/all /release /renew /flushdns /displaydns]   ping   tracert
-              nslookup   arp -a   route print   netstat   Test-NetConnection <host> [-Port n]
-              netsh wlan show interfaces   netsh winhttp show proxy   type hosts
-  System      systeminfo   hostname   whoami [/groups]   tasklist   taskkill /im <name> /f
-              sc query|qc|start|stop <service>   net start|stop <service>   sfc /scannow
-              dism /online /cleanup-image /restorehealth   chkdsk   shutdown /r   logoff
-  Domain      gpresult /r   gpupdate /force   net user <name> /domain   net use
-              klist   w32tm /query /status   w32tm /resync   dsregcmd /status
-              Test-ComputerSecureChannel [-Repair]   Get-ADUser <name>   Unlock-ADAccount <name>
-  Other       cls   help
+Network
+  ipconfig [/all /release /renew /flushdns /displaydns]
+  ping   tracert   nslookup   arp -a   route print   netstat
+  Test-NetConnection <host> [-Port n]   type hosts
+  netsh wlan show interfaces   netsh winhttp show proxy
+System
+  systeminfo   hostname   whoami [/groups]   shutdown /r   logoff
+  tasklist   taskkill /im <name> /f   chkdsk   sfc /scannow
+  dism /online /cleanup-image /restorehealth
+  sc query|qc|start|stop <service>   net start|stop <service>
+Domain
+  gpresult /r   gpupdate /force   net user <name> /domain   net use
+  klist   w32tm /query /status   w32tm /resync   dsregcmd /status
+  Test-ComputerSecureChannel [-Repair]
+PowerShell
+  Get-Service [name]   Get-Process   Get-ExecutionPolicy [-List]
+  Start-Service, Stop-Service, Restart-Service <name>
+  Set-Service <name> -StartupType Automatic|Manual|Disabled
+  Get-ADUser <name>
+  Unlock-ADAccount, Enable-ADAccount, Disable-ADAccount <name>
+  Search-ADAccount -LockedOut
+  Search-ADAccount -AccountDisabled
+  Search-ADAccount -AccountInactive -TimeSpan <days>.00:00:00 -UsersOnly
+  Add -WhatIf to a cmdlet that changes something, for a dry run.
+Other
+  cls   help
 
 Use the up and down arrow keys for command history.`
 
+const helpFor = (custom: CustomCommand[]): string => {
+  const own = custom.map((c) => c.help).filter(Boolean)
+  return own.length ? HELP.replace('\nOther\n', `\nThis ticket\n  ${own.join('\n  ')}\nOther\n`) : HELP
+}
+
+const POLICY = `
+        Scope ExecutionPolicy
+        ----- ---------------
+MachinePolicy    RemoteSigned
+   UserPolicy       Undefined
+      Process       Undefined
+  CurrentUser       Undefined
+ LocalMachine       Undefined`
+
 /** Real commands that are not simulated. Saying "not recognized" about them would teach something false. */
-const REAL = new Set('assoc attrib bcdedit cd certutil cipher cleanmgr cmdkey control copy curl date defrag del dir diskpart driverquery echo eventvwr find findstr format get-childitem get-eventlog get-winevent gpedit.msc icacls lusrmgr.msc manage-bde md mkdir move msconfig msinfo32 mstsc nbtstat ncpa.cpl netdom nltest path perfmon pnputil powercfg powershell query quser reg regedit ren resmon robocopy runas set services.msc set-service ssh start start-service stop-service takeown taskmgr telnet time tree wevtutil winget wmic xcopy'.split(' '))
+const REAL = new Set('add-adgroupmember assoc attrib bcdedit cd certutil cipher cleanmgr cmdkey control copy copy-item curl date defrag del dir diskpart driverquery echo enter-pssession eventvwr find findstr format get-adgroupmember get-childitem get-content get-eventlog get-filehash get-item get-winevent gpedit.msc icacls icm invoke-command lusrmgr.msc manage-bde md mkdir move msconfig msinfo32 mstsc nbtstat new-aduser ncpa.cpl netdom nltest path perfmon pnputil powercfg query quser reg regedit ren resmon robocopy runas set set-adaccountpassword set-aduser services.msc ssh start takeown taskmgr telnet time tree unblock-file wevtutil winget wmic xcopy'.split(' '))
+
+const userDn = (w: World, id: string) => `CN=${w.ad.users[id].name},OU=${w.ad.users[id].ou.split('/').reverse().join(',OU=')},DC=corp,DC=kopjeview,DC=example`
+/** One result for a command that did several things. */
+const joined = (rs: CmdResult[]): CmdResult => ({ out: rs.map((x) => x.out).join('\n'), obs: [...new Set(rs.flatMap((x) => x.obs))], impact: Math.max(...rs.map((x) => x.impact)) as Impact, ok: rs.every((x) => x.ok) })
+const noUser = (cmd: string, args: string[]) => `${cmd} : Cannot find an object with identity: '${args[0] ?? ''}' under: 'DC=corp,DC=kopjeview,DC=example'.`
 
 export function runCommand(w: World, line: string, custom: CustomCommand[] = []): CmdResult {
-  const n = normalise(line)
-  const done = (out: string, obs: string[] = [], impact: Impact = 0, ok = true): CmdResult => ({ out, obs: [`cmd:${n}`, ...obs], impact, ok })
-  if (!n) return { out: '', obs: [], impact: 0, ok: true }
-  if (n === 'cls' || n === 'clear') return { out: '', obs: [], impact: 0, clear: true, ok: true }
-  if (n === 'help' || n === '?' || n === '/?') return { out: HELP, obs: [], impact: 0, ok: true }
+  const full = normalise(line)
+  const done = (out: string, obs: string[] = [], impact: Impact = 0, ok = true): CmdResult => ({ out, obs: [`cmd:${full}`, ...obs], impact, ok })
+  if (!full) return { out: '', obs: [], impact: 0, ok: true }
+  if (full === 'cls' || full === 'clear' || full === 'clear-host') return { out: '', obs: [], impact: 0, clear: true, ok: true }
+  if (/^(help|\?|\/\?|get-help|get-command)$/.test(full)) return { out: helpFor(custom), obs: [], impact: 0, ok: true }
 
-  const cu = custom.find((c) => new RegExp(c.match, 'i').test(n))
+  const cu = custom.find((c) => new RegExp(c.match, 'i').test(full))
   if (cu) {
-    const hit = cu.out.find((o) => test(w, o.when))
-    const text = fill(w, hit?.text ?? '')
-    const applies = cu.set && test(w, cu.setWhen)
-    if (applies && cu.set) patch(w, cu.set)
-    return done(text, cu.obs, applies ? cu.impact ?? 0 : 0)
+    const pick = (out: CustomCommand['out'] = []) => { const o = out.find((x) => test(w, x.when)); return o ? [fill(w, o.text)] : [] }
+    const parts = (cu.each ?? []).filter((e) => !e.on || full.includes(e.on))
+    // Text describes the state before the change, so it is collected first.
+    const text = [...pick(cu.out), ...parts.flatMap((e) => pick(e.out))].join('\n')
+    const changes = [cu, ...parts].filter((x) => x.set && test(w, x.setWhen))
+    for (const c of changes) patch(w, c.set!)
+    return done(text, cu.obs, changes.length ? cu.impact ?? 0 : 0)
   }
-  const act = (id: string): CmdResult => { const r = runAction(w, id); return done(r.text, [`act:${id}`], r.impact, r.ok) }
+  // Sorting, filtering columns and quotes don't change what a cmdlet does here.
+  const whatIf = /\s-(whatif|wi)\b/.test(full)
+  const n = /^[a-z]+-[a-z]/.test(full) ? full.replace(/\s*\|\s*(select|select-object|sort|sort-object|ft|format-table|fl|format-list)\b.*$/, '').replace(/\s-(whatif|wi|verbose|force)\b/g, '').replace(/["']/g, '') : full
+  const act = (id: string): CmdResult => { const r = runAction(w, id); return done(r.text, [r.ok ? `act:${id}` : `failed:${id}`], r.impact, r.ok) }
+  // Cmdlets that change something do nothing with -WhatIf except say what they would do.
+  const change = (name: string, target: string, id: string): CmdResult => (whatIf ? done(`What if: Performing the operation "${name}" on target "${target}".`, ['whatif']) : act(id))
+  const svcTarget = (k: string) => `${w.pc.services[k].label} (${k})`
   const [cmd, ...args] = n.split(' ')
   const findSvc = (s: string) => Object.keys(w.pc.services).find((k) => k.toLowerCase() === s || w.pc.services[k].label.toLowerCase() === s)
+
+  if (cmd.includes('-') && n.includes('|') && !/^search-adaccount [^|]*\|\s*disable-adaccount$/.test(n)) return done('This simulator can pass results on to Select-Object, Sort-Object, Format-Table and Format-List, and from Search-ADAccount to Disable-ADAccount. Run the parts one after the other instead.', [], 0, false)
 
   switch (cmd) {
     case 'hostname': return done(w.pc.host)
@@ -213,9 +258,9 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
       return done('The syntax of this command is: net [ start | stop | user | use ]', [], 0, false)
     }
     case 'get-service': {
-      const k = findSvc(args.filter((a) => !a.startsWith('-')).join(' ')); const list = Object.entries(w.pc.services).filter(([key]) => !k || key === k)
+      const k = findSvc(args.filter((a) => !a.startsWith('-')).join(' ')); const start = /starttype|startuptype|format-list|\| ?fl\b/.test(full); const list = Object.entries(w.pc.services).filter(([key]) => !k || key === k)
       if (args.length && !k) return done(`Get-Service : Cannot find any service with service name '${args.join(' ')}'.`, [], 0, false)
-      return done(['Status    Name                DisplayName', '------    ----                -----------', ...list.map(([key, s]) => `${s.status.padEnd(10)}${key.padEnd(20)}${s.label}`)].join('\n'), ['services', ...(k ? [`svc:${k}`] : [])])
+      return done([`Status    ${start ? 'StartType   ' : ''}Name                DisplayName`, `------    ${start ? '---------   ' : ''}----                -----------`, ...list.map(([key, s]) => `${s.status.padEnd(10)}${start ? s.startup.padEnd(12) : ''}${key.padEnd(20)}${s.label}`)].join('\n'), ['services', ...(k ? [`svc:${k}`] : [])])
     }
     case 'sc': {
       const [verb, ...name] = args; const k = findSvc(name.join(' ').replace(/"/g, ''))
@@ -226,7 +271,22 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
       const kind = s.startup === 'Automatic' ? '2   AUTO_START' : s.startup === 'Disabled' ? '4   DISABLED' : '3   DEMAND_START'
       return done(verb === 'qc' ? `[SC] QueryServiceConfig SUCCESS\n\nSERVICE_NAME: ${k}\n        START_TYPE         : ${kind}\n        DISPLAY_NAME       : ${s.label}` : `SERVICE_NAME: ${k}\n        STATE              : ${s.status === 'Running' ? '4  RUNNING' : '1  STOPPED'}\n\nTo see how it starts, use: sc qc ${k}`, ['services', `svc:${k}`])
     }
-    case 'restart-service': { const k = findSvc(args.filter((a) => !a.startsWith('-')).join(' ')); return k ? act(`svc.restart:${k}`) : done('Cannot find any service with that name.', [], 0, false) }
+    case 'start-service': case 'stop-service': case 'restart-service': {
+      const s = args.filter((a) => !a.startsWith('-')).join(' '); const k = findSvc(s); const name = `${cmd[0].toUpperCase()}${cmd.slice(1).replace('-s', '-S')}`
+      return k ? change(name, svcTarget(k), `svc.${cmd.split('-')[0]}:${k}`) : done(`${name} : Cannot find any service with service name '${s}'.`, [], 0, false)
+    }
+    case 'set-service': {
+      const mode = /-(?:startuptype|starttype) (automatic|manual|disabled)\b/.exec(n)?.[1]; const status = /-status (running|stopped)\b/.exec(n)?.[1]
+      const s = n.replace(/^set-service/, '').replace(/-(startuptype|starttype|status) \S+/g, '').replace(/-name\b/, '').trim(); const k = findSvc(s)
+      if (!k) return done(`Set-Service : Service ${s || '(no name given)'} was not found on computer '.'.`, [], 0, false)
+      if (!mode && !status) return done('Example: Set-Service Spooler -StartupType Automatic -Status Running', [], 0, false)
+      if (whatIf) return done(`What if: Performing the operation "Set-Service" on target "${svcTarget(k)}".`, ['whatif'])
+      const rs = [...(mode ? [act(`svc.startup:${k}|${mode[0].toUpperCase()}${mode.slice(1)}`)] : []), ...(status ? [act(`svc.${status === 'running' ? 'start' : 'stop'}:${k}`)] : [])]
+      return joined(rs)
+    }
+    case 'get-executionpolicy': return done(args.includes('-list') ? POLICY : 'RemoteSigned', ['execpolicy'])
+    case 'set-executionpolicy': return done('Set-ExecutionPolicy : Windows PowerShell updated your execution policy successfully, but the setting is overridden by a policy defined at a more specific scope. Due to the override, your shell will retain its current effective execution policy of RemoteSigned. Type "Get-ExecutionPolicy -List" to view your execution policy settings.', ['execpolicy:set'], 0, false)
+    case 'powershell': case 'pwsh': return done('You don\'t need to start PowerShell here. This prompt takes PowerShell cmdlets as well as Windows commands. Type help to see them.', [], 0, args.length === 0)
     case 'tasklist': case 'get-process': return done(`Image Name                     Mem Usage   CPU\n========================= ============ ======\n${Object.values(w.pc.procs).map((p) => `${p.name.padEnd(26)}${`${p.mem} MB`.padStart(11)}${`${p.cpu}%`.padStart(7)}`).join('\n')}`, ['tasks'])
     case 'taskkill': { const im = /\/im (\S+)/.exec(n)?.[1]; const k = Object.keys(w.pc.procs).find((p) => w.pc.procs[p].name.toLowerCase() === im); return k ? act(`proc.end:${k}`) : done(`ERROR: The process "${im ?? ''}" not found.`, [], 0, false) }
     case 'systeminfo': return done([`Host Name:                 ${w.pc.host}`, `OS Name:                   Microsoft ${w.pc.os}`, `System Type:               x64-based PC`, `System Boot Time:          ${w.pc.uptimeDays === 0 ? 'Today' : `${w.pc.uptimeDays} days ago`}`, `Total Physical Memory:     ${w.pc.ram} MB`, `Domain:                    ${w.pc.joined ? DOMAIN : 'WORKGROUP'}`, `Logon Server:              \\\\DC01`, `Time Zone:                 (${w.pc.time.zone})`].join('\n'), ['sysinfo'])
@@ -263,14 +323,30 @@ export function runCommand(w: World, line: string, custom: CustomCommand[] = [])
       if (n.includes('-repair') && c.trust !== 'ok') { if (!reach(w, 'dc01').ok) return done('Test-ComputerSecureChannel : Cannot contact a domain controller.', [], 0, false); c.trust = 'ok'; return done('True', ['channel:repaired'], 1) }
       return done(c.trust === 'ok' ? 'True' : 'False', [`channel:${c.trust}`])
     }
-    case 'get-aduser': case 'unlock-adaccount': {
+    case 'get-aduser': {
       const id = args.find((x) => !x.startsWith('-') && own(w.ad.users, x)) ?? ''
       const u = own(w.ad.users, id)
-      if (!u) return done(`${cmd} : Cannot find an object with identity: '${args[0] ?? ''}' under: 'DC=corp,DC=kopjeview,DC=example'.`, [], 0, false)
-      if (cmd === 'unlock-adaccount') return act(`ad.unlock:${id}`)
-      return done(`Name            : ${u.name}\nEnabled         : ${u.enabled ? 'True' : 'False'}\nLockedOut       : ${u.locked ? 'True' : 'False'}\nPasswordExpired : ${u.pwExpired ? 'True' : 'False'}\nBadLogonCount   : ${u.badCount}\nOU              : ${u.ou}`, [`aduser:${id}`])
+      if (!u) return done(noUser(cmd, args), [], 0, false)
+      return done(`Name            : ${u.name}\nEnabled         : ${u.enabled ? 'True' : 'False'}\nLockedOut       : ${u.locked ? 'True' : 'False'}\nPasswordExpired : ${u.pwExpired ? 'True' : 'False'}\nBadLogonCount   : ${u.badCount}\nLastLogonDate   : ${u.lastLogon}\nOU              : ${u.ou}`, [`aduser:${id}`])
     }
-    case 'search-adaccount': return done(Object.entries(w.ad.users).filter(([, u]) => u.locked).map(([k, u]) => `${u.name} (${k})`).join('\n') || 'No locked accounts.', Object.entries(w.ad.users).filter(([, u]) => u.locked).map(([k]) => `aduser:${k}`))
+    case 'unlock-adaccount': case 'enable-adaccount': case 'disable-adaccount': {
+      // Takes one name, or several with commas between them.
+      const ids = args.flatMap((x) => x.split(',')).filter((x) => x && !x.startsWith('-')); const wrong = ids.find((x) => !own(w.ad.users, x))
+      if (!ids.length || wrong) return done(noUser(cmd, wrong ? [wrong] : []), [], 0, false)
+      return joined(ids.map((id) => change('Set', userDn(w, id), `ad.${cmd.split('-')[0]}:${id}`)))
+    }
+    case 'search-adaccount': {
+      const all = Object.entries(w.ad.users)
+      const table = (rows: typeof all) => ['Name                      SamAccountName  Enabled  LastLogonDate', '----                      --------------  -------  -------------', ...rows.map(([k, u]) => `${u.name.padEnd(26)}${k.padEnd(16)}${(u.enabled ? 'True' : 'False').padEnd(9)}${u.lastLogon === 'Never' ? '' : u.lastLogon}`.trimEnd())].join('\n')
+      if (args.includes('-accountdisabled')) { const x = all.filter(([, u]) => !u.enabled); return done(x.length ? table(x) : 'No disabled accounts.', ['disabled:list']) }
+      if (!args.includes('-accountinactive')) { const x = all.filter(([, u]) => u.locked); return done(x.map(([k, u]) => `${u.name} (${k})`).join('\n') || 'No locked accounts.', x.map(([k]) => `aduser:${k}`)) }
+      const days = Number(/-timespan \(?(?:new-timespan -days )?(\d+)(?:\.\d+:\d+:\d+|\))/.exec(n)?.[1] ?? 0)
+      if (!days) return done('Write the time span as days.hours:minutes:seconds. For 90 days: Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly', [], 0, false)
+      const rows = all.filter(([, u]) => u.lastLogon === 'Never' || Number(/^(\d+) days ago/.exec(u.lastLogon)?.[1] ?? 0) >= days)
+      if (!/\|\s*disable-adaccount\b/.test(n)) return done(rows.length ? table(rows) : 'No inactive accounts.', ['inactive:list'])
+      const rs = rows.map(([k]) => change('Set', userDn(w, k), `ad.disable:${k}`))
+      return rs.length ? joined(rs) : done('No inactive accounts.', ['inactive:list'])
+    }
     case 'test-netconnection': case 'tnc': {
       const t = args.find((x) => !x.startsWith('-') && !/^\d+$/.test(x)) ?? args[0]
       if (!t) return done('Usage: Test-NetConnection <host> [-Port <n>]', [], 0, false)

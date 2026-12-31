@@ -159,6 +159,15 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
+    id: 'powershell', title: 'PowerShell for the service desk', topic: 'windows', skills: ['win-powershell'], summary: 'Read first, dry run second, change last. Then do it on many PCs.', resources: ['psHelp', 'psPolicy', 'psUnblock', 'psRemote', 'psWhatIf'],
+    sections: [
+      { h: 'How a command is built', p: 'Verb, dash, noun: Get-Service, Set-Service, Disable-ADAccount. Get only reads. Set, Start, Stop, Enable and Disable change something.', cmds: [{ c: 'Get-Service Spooler | Select-Object Name, Status, StartType', d: 'State and startup type of one service' }, { c: 'Set-Service Spooler -StartupType Automatic', d: 'Has to come first when a service is disabled' }, { c: 'Search-ADAccount -LockedOut', d: 'Every locked account' }, { c: 'Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly', d: 'Accounts without a sign-in for 90 days' }] },
+      { h: 'A script doesn\'t start', p: 'Read the whole message. "Running scripts is disabled" is about the policy. "Is not digitally signed" is about this file: under RemoteSigned, an unsigned script from the internet is blocked and your own one isn\'t.', cmds: [{ c: 'Get-ExecutionPolicy -List', d: 'Who sets the policy. Group Policy wins over your own setting' }, { c: 'Get-Item .\\script.ps1 -Stream *', d: 'Shows Zone.Identifier if the file has the internet mark' }, { c: 'Unblock-File .\\script.ps1', d: 'Removes the mark from one file, after you have checked where it comes from' }] },
+      { h: 'Before you change many things at once', steps: ['List what the command will touch, and read every name.', 'Take out the exceptions: service accounts, emergency accounts, people on leave.', 'Run the change with -WhatIf. It shows what would happen and does nothing.', 'Do one, and test it. Then do the rest.', 'Run the list again as proof, and paste it into the ticket.'] },
+      { h: 'Several PCs in one line', p: 'Invoke-Command runs whatever is between the braces on each PC that you name.', cmds: [{ c: 'Invoke-Command -ComputerName PC1,PC2 { Get-Service Spooler }', d: 'Ask both PCs' }] },
+    ],
+  },
+  {
     id: 'outlook', title: 'Outlook and mailbox problems', topic: 'm365', skills: ['m365-mail', 'm365-licensing'], summary: 'Outlook on the web is your best test.', resources: ['outlookIssues', 'outlookSend', 'outlookProfile', 'sharedMailbox'],
     sections: [
       { h: 'Try Outlook on the web', p: 'If it works in the browser, mailbox and account are fine, and the fault is in the app or on the PC. If it fails there too, look at the mailbox, licence or service.' },
@@ -189,6 +198,16 @@ export const ARTICLES: Article[] = [
       { h: 'Read the sign-in log', p: 'It shows the time, app, device, location and which policy blocked the attempt. "Device must be compliant" is a device problem, not a password problem.' },
       { h: 'Work email on a private phone', p: 'An app protection policy covers the work data inside apps such as Outlook. The phone itself isn\'t enrolled. On Android, Company Portal has to be installed for this. Tell the owner what IT can\'t see (photos, messages, private apps) and what it can remove (only the work data) before you set anything up.' },
       { h: 'Prompts that the user didn\'t start', p: 'Someone has the password. Tell the user to deny, reset the password, revoke sessions and inform Security.' },
+    ],
+  },
+  {
+    id: 'sspr', title: 'Self-service password reset', topic: 'identity', skills: ['id-sspr', 'id-accounts'], summary: 'The code on the page tells you which part is missing.', resources: ['ssprHelp', 'ssprSetup', 'ssprWriteback', 'pwBan'],
+    sections: [
+      { h: 'What has to be in place', list: ['Password reset is switched on for this user.', 'The user has registered enough methods, for example the Authenticator app and a mobile number.', 'For accounts from Active Directory, password writeback is on and connected.', 'The new password follows the rules.'] },
+      { h: 'Find the step that fails', steps: ['Before the codes: "You haven\'t registered the necessary security information" (SSPR_0014). Look at the methods on file.', 'At the new password: "contains words or characters that have been blocked by your administrator". The password is built on a banned word.', 'After the new password: "Your on-premises environment is experiencing a poor network connection" (SSPR_0030). Writeback can\'t reach Active Directory.'] },
+      { h: 'Banned words', p: 'Capitals are ignored, and swaps such as 0 for o are read as letters. A banned word counts as one point, and so does every other character. A password needs five points. Explain the rule and suggest a few unrelated words. Never ask for the password.' },
+      { h: 'Writeback is down', p: 'Directory sync can be healthy at the same time, because it uses other addresses. On the Entra Connect server, look in the Application log for event 31034, and check that these are allowed on port 443: *.passwordreset.microsoftonline.com and *.servicebus.windows.net. Afterwards, restart the sync service.' },
+      { h: 'When you reset it yourself', p: 'Verify the person first, by calling back on the number in the directory. Then help them register while they are on the line, so that they can do it alone next time.' },
     ],
   },
   {
@@ -231,6 +250,16 @@ export const ARTICLES: Article[] = [
       { h: 'Stopped or deallocated', p: 'If you shut a VM down from inside Windows, it is stopped, but its hardware stays reserved and you keep paying for compute. Stop it in the portal and it becomes deallocated. Disks are charged in both cases.' },
       { h: 'Burstable sizes', p: 'B-series VMs save up credits while idle and spend them under load. When credits run out, the CPU is held at its baseline. That suits light use, not a server that is busy all afternoon.' },
       { h: 'Find a cost jump', steps: ['Open cost analysis and group by service, then by resource.', 'Find the day it began.', 'Look for new, resized or forgotten resources on that day.', 'Set a budget with an alert.'] },
+    ],
+  },
+  {
+    id: 'az-backup', title: 'Azure Backup: from failed job to restored file', topic: 'azure', skills: ['az-backup'], summary: 'Read the job, choose the right restore point, and restore as little as possible.', resources: ['bkAgent', 'bkFiles', 'bkRestore', 'bkSoft', 'bkMua'],
+    sections: [
+      { h: 'A backup job failed', steps: ['Open the job and read the error code.', 'Is it one VM, or all of them in the vault?', 'Look at the agent status of the VM. "Not ready" with a running VM means that the agent inside Windows doesn\'t answer.', 'Check that the service Windows Azure Guest Agent is running and set to Automatic.', 'Run "Back up now", and check that there is a new restore point.'] },
+      { h: 'Choose the restore point', p: 'Find out when the data was last good and when it was damaged or deleted. Take the last restore point before that. The newest one may have been made after the damage.' },
+      { h: 'Restore as little as possible', list: ['File recovery: mounts a restore point as a drive for 12 hours, so that you can copy single files. Unmount it afterwards.', 'Create a new VM: for tests, or when file recovery doesn\'t suit. Delete it when you are done.', 'Replace existing disks: takes the whole server back. Everything that changed since then is lost for everybody.'] },
+      { h: 'Somebody deleted the backups', p: 'With soft delete, the data stays in the vault for at least 14 days. Undelete it, then resume backup with a policy. Without the second step, no new backups are made. Check the activity log too, because attackers delete backups before they strike.' },
+      { h: 'A backup that nobody has tested', p: 'A green job only says that data was copied. Restore a file from time to time, and write down how long it took.' },
     ],
   },
   {

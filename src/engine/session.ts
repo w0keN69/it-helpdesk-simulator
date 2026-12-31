@@ -235,16 +235,19 @@ export function step(sc: Scenario, prev: Session, st: Step): Session {
     }
   }
 
+  const isGood = (tag: string) => sc.good.some((g) => matches(tag, g))
   // Rules look at history before this step, so "unless" means "unless you did it first".
   for (const r of [...GLOBAL_RULES, ...(sc.rules ?? [])]) {
     if (!tags.some((t) => r.on.some((p) => matches(t, p)))) continue
     if (r.unless && seen(prev, r.unless)) continue
     if (!test(prev.world, r.when)) continue
-    if (sc.good.some((g) => tags.some((t) => matches(t, g))) && !r.unless) continue
+    // A step can touch several things at once. A sensible part doesn't excuse a harmful one.
+    if (!r.unless && (tags.filter((t) => r.on.some((p) => matches(t, p))).every(isGood) || tags.some((t) => t.startsWith('cmd:') && isGood(t)))) continue
     if (!s.violations.some((v) => v.why === r.why)) s.violations.push({ dim: r.dim, pts: r.pts, why: r.why })
   }
 
-  if (impact > 0) s.changes.push({ id: actionId, impact, useful: sc.good.some((g) => matches(actionId, g) || tags.some((t) => matches(t, g))) })
+  const acts = tags.filter((t) => t.startsWith('act:'))
+  if (impact > 0) s.changes.push({ id: actionId, impact, useful: isGood(actionId) || (acts.length > 1 ? acts.every(isGood) : tags.some(isGood)) })
 
   sc.react?.forEach((r, i) => {
     if (r.once !== false && s.reacted.includes(i)) return

@@ -4,11 +4,11 @@
 export type Category = 'windows' | 'networking' | 'm365' | 'identity' | 'azure' | 'security' | 'hardware'
 
 export type SkillId =
-  | 'win-services' | 'win-performance' | 'win-storage' | 'win-drivers' | 'win-updates' | 'win-profiles' | 'printing'
+  | 'win-services' | 'win-performance' | 'win-storage' | 'win-drivers' | 'win-updates' | 'win-profiles' | 'win-powershell' | 'printing'
   | 'net-ip' | 'net-dns' | 'net-dhcp' | 'net-wifi' | 'net-vpn' | 'net-physical'
   | 'm365-mail' | 'm365-files' | 'm365-teams' | 'm365-licensing'
-  | 'id-accounts' | 'id-access' | 'id-mfa' | 'id-domain' | 'id-lifecycle'
-  | 'az-compute' | 'az-network' | 'az-storage' | 'az-governance' | 'az-monitor'
+  | 'id-accounts' | 'id-sspr' | 'id-access' | 'id-mfa' | 'id-domain' | 'id-lifecycle'
+  | 'az-compute' | 'az-network' | 'az-storage' | 'az-governance' | 'az-monitor' | 'az-backup'
   | 'sec-phishing' | 'sec-response' | 'sec-hygiene'
   | 'hw-boot' | 'hw-components' | 'hw-peripherals'
 
@@ -81,6 +81,13 @@ export interface CustomCommand {
   setWhen?: Cond
   obs?: string[]
   impact?: Impact
+  /**
+   * Parts for a command that can name several targets, such as computers. A part counts if the line contains `on`
+   * (in lower case), or always if `on` is left out. Its text is added below `out`, and its `set` is applied.
+   */
+  each?: { on?: string; out?: { when?: Cond; text: string }[]; set?: Patch; setWhen?: Cond }[]
+  /** One line for the `help` command in this ticket, for example `Get-Item <file> -Stream *`. */
+  help?: string
 }
 
 export interface Question {

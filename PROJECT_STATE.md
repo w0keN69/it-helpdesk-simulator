@@ -8,9 +8,9 @@ Updated after each milestone. Read this first when you continue the work.
 |---|---|
 | Research | Done. See [RESEARCH.md](RESEARCH.md), including its limits |
 | Requirements and architecture | Done. See [docs](docs/) |
-| Engine, 81 scenarios, learning system, interface | Done |
-| Automated tests | Done: 816 unit and interface tests, 46 browser tests |
-| Independent reviews | Done, all findings fixed. See [docs/REVIEW.md](docs/REVIEW.md) |
+| Engine, 90 scenarios, learning system, interface | Done |
+| Automated tests | Done: 902 unit and interface tests, 46 browser tests |
+| Independent reviews | Done for version 1.0.0, all findings fixed. See [docs/REVIEW.md](docs/REVIEW.md) |
 | Repository and live site | Done. Live at <https://w0ken69.github.io/it-helpdesk-simulator/>, published from `main` by GitHub Actions |
 
 ## Decisions
@@ -32,7 +32,7 @@ None that block a release. Known limits are listed in [docs/REVIEW.md](docs/REVI
 ## Next steps
 
 1. Try the app in Firefox and Safari, and with a screen reader.
-2. Next tickets, in this order: self-service password reset, PowerShell basics, Azure backup, Azure Monitor alerts.
+2. Next tickets: Azure Monitor alerts, then phone systems.
 
 ## Keep it healthy
 

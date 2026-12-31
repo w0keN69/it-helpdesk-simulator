@@ -24,6 +24,8 @@ h2 { font-size: 1.3rem; } h3 { font-size: 1.08rem; } h4 { font-size: 1rem; }
 p, ul, ol, dl { margin: 0 0 .8rem; } ul, ol { padding-left: 1.25rem; } li { margin-bottom: .3rem; }
 a { color: var(--petrol); text-underline-offset: .18em; } a:hover { text-decoration-thickness: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* No ligatures: a learner must see each character of a command. */
+code, kbd, pre, .mono, .screen, .terminal input { font-variant-ligatures: none; }
 code, kbd, pre, .mono { font-family: var(--code); font-size: .88em; }
 code { background: var(--sunk); padding: .1em .35em; border-radius: 4px; overflow-wrap: anywhere; }
 blockquote { margin: 0 0 1rem; }
